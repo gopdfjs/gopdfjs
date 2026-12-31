@@ -133,6 +133,7 @@ pnpm add @gopdfjs/engine @gopdfjs/adapter-browser
 - Internally, `createBrowserAdapter()` calls the `wasm-pack --target web` initializer (`init()`) with no arguments:
   - **Published npm tarball (`dist/`):** the Vite library build emits `dist/index.js` with `gopdf_wasm_bg.wasm` inlined as `new URL("data:application/wasm;base64,...", import.meta.url)` and also ships `dist/gopdf_wasm_bg.wasm` co-located beside `dist/index.js`. Consumers do **not** copy `.wasm` files into `public/` or guess a `node_modules/.../*.wasm` path.
   - **Monorepo workspace (`exports.development`):** resolving `./src/index.ts` (as in `apps/demo`) resolves `new URL("gopdf_wasm_bg.wasm", import.meta.url)` relative to `packages/wasm/pkg/gopdf_wasm.js` after `pnpm build:wasm`.
+- **Main-thread DOM requirement:** `createBrowserAdapter()` requires a browser DOM `document` (run it on the main/window thread, not inside a Web Worker — its canvas port creates `<canvas>` elements via `document` and throws `Browser adapter requires DOM document` when `document` is undefined).
 - **Related runtime assets:** `createBrowserAdapter()` defaults `pdfjs-dist`'s `GlobalWorkerOptions.workerSrc` to `unpkg.com` only if unset. Offline or strict-CSP apps can set `GlobalWorkerOptions.workerSrc` to a bundler-emitted asset URL for `pdfjs-dist/build/pdf.worker.min.mjs` before calling `createBrowserAdapter()`.
 
 ### Vite
@@ -164,10 +165,10 @@ export default defineConfig({
 
 - `plugins: [wasm(), topLevelAwait()]` enables WebAssembly and top-level await transforms for app builds.
 - `optimizeDeps.exclude: ["@gopdfjs/engine", "@gopdfjs/adapter-browser"]` keeps Vite's dev pre-bundler from relocating the adapter into `node_modules/.vite/deps/` and breaking `import.meta.url`-relative asset resolution. In a monorepo using `exports.development`, also include the workspace root in `server.fs.allow` (see `apps/demo/vite.config.ts`).
-- `worker: { format: "es", plugins: () => [wasm(), topLevelAwait()] }` is required when running `createBrowserAdapter()` inside an ES module Web Worker.
+- `worker: { format: "es", plugins: () => [wasm(), topLevelAwait()] }` mirrors `apps/demo/vite.config.ts` and applies to Vite-bundled ES module Web Workers in the host app (for example, a locally bundled `pdfjs-dist` worker or app-owned workers that use WASM or top-level await). It does **not** allow running `createBrowserAdapter()` inside a Web Worker — `createBrowserAdapter()` requires a browser DOM `document` on the main/window thread.
 - No `assetsInclude` entry or manual copy of `gopdf_wasm_bg.wasm` is needed.
 
-Load the engine through the public consumer API (reuse one initialized engine per session):
+Load the engine on the browser main/window thread through the public consumer API (reuse one initialized engine per session):
 
 ```ts
 import { createEngine } from "@gopdfjs/engine";
