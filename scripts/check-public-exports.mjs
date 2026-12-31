@@ -7,6 +7,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const ENGINE_EXPORTS_ONLY_DOT = path.join(ROOT, "packages/engine/package.json");
+const PUBLIC_PACKAGES = new Set([
+  "@gopdfjs/engine",
+  "@gopdfjs/adapter-browser",
+  "@gopdfjs/adapter-node",
+]);
 
 const ENGINE_INDEX_FORBIDDEN = [
   /\bGopdfAdapter\b/,
@@ -34,6 +39,16 @@ const ADAPTER_INDEX_FORBIDDEN = [
 
 function main() {
   const errors = [];
+
+  for (const entry of fs.readdirSync(path.join(ROOT, "packages")).sort()) {
+    const pkgJsonPath = path.join(ROOT, "packages", entry, "package.json");
+    if (!fs.existsSync(pkgJsonPath)) continue;
+
+    const pkg = JSON.parse(fs.readFileSync(pkgJsonPath, "utf8"));
+    if (!PUBLIC_PACKAGES.has(pkg.name) && pkg.private !== true) {
+      errors.push(`${pkg.name ?? entry}: internal package must set \"private\": true`);
+    }
+  }
 
   const enginePkg = JSON.parse(fs.readFileSync(ENGINE_EXPORTS_ONLY_DOT, "utf8"));
   const exportKeys = Object.keys(enginePkg.exports ?? {});
