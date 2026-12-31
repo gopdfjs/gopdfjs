@@ -59,7 +59,7 @@ PUBLISH    docs/PUBLISHING.md checklist
 - [ ] **`dist/` + `publishConfig`** — **only** `@gopdfjs/engine` · `adapter-browser` · `adapter-node`
 - [ ] **`plugin-*` stay `private: true`** — monorepo internal; engine bundles for npm (RFC 0058)
 - [ ] **Vite/webpack WASM bundler docs** in `docs/PUBLISHING.md`
-- [ ] **CHANGELOG** + version bump strategy
+- [x] **CHANGELOG** + version bump strategy — three public packages are fixed together; rules and entry format in `docs/PUBLISHING.md`
 
 ## In progress — P1 verification (OSS)
 

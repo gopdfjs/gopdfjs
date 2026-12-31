@@ -136,6 +136,47 @@ export default defineConfig({
 
 WASM ships inside `@gopdfjs/adapter-browser` / `@gopdfjs/adapter-node` tarballs (vendored `.wasm` in `dist/`). See RFC 0057 §4.3.
 
-## Versioning
+## Versioning and changelog entries
 
-Lockstep `0.x` for the 3 public packages (`fixed` in `.changeset/config.json`) until API freeze.
+The three published packages use lockstep versions until the API freeze:
+`@gopdfjs/engine`, `@gopdfjs/adapter-browser`, and `@gopdfjs/adapter-node`.
+They are the only entries in the `fixed` group in `.changeset/config.json`,
+so a changeset for any one of them versions all three together. Changesets
+also writes the release notes into each package's `CHANGELOG.md` when
+`changeset version` runs (including the `changeset version` step in qingniao's
+release pipeline).
+
+Add a changeset whenever a code or package metadata change affects behavior,
+compatibility, or installation for a consumer of any of these packages. This
+includes engine API and behavior changes, adapter behavior or runtime support,
+and dependency or packaging changes that affect published output. Name only
+the directly affected public package(s) in the changeset; the fixed group
+applies the version bump to all three. Do not add changesets for private
+plugin/runtime implementation details that do not change the public packages,
+or for docs, tests, and CI-only changes. If an internal change changes a
+consumer-visible result, add a changeset for the public package through which
+that behavior is exposed (usually `@gopdfjs/engine`).
+
+Choose the bump by consumer impact: `patch` for compatible fixes and small
+improvements, `minor` for compatible additions, and `major` for breaking
+changes. Keep the existing `0.x` version line until API freeze; do not use a
+major bump merely to signal a breaking change while the packages remain in
+`0.x`—use the Changesets `minor` bump for that change. A normal changeset
+should look like:
+
+```md
+---
+"@gopdfjs/engine": patch
+---
+
+Fix compression option handling for PDFs with no metadata.
+```
+
+Write the summary as a concise, user-facing sentence describing the change
+and its effect. Avoid internal implementation details, issue-only notes, and
+duplicating the package/version heading that Changesets generates. Use one
+changeset to cover the public packages directly affected by the same change;
+the resulting entries in all three changelogs should describe the shared
+release consistently. The generated changelogs are release history; do not
+edit them by hand. The `changeset version` / qingniao flow updates versions
+and changelogs together.
