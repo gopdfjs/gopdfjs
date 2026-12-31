@@ -261,6 +261,51 @@ export default {
 
 See RFC 0057 §4.3 for the monorepo build pipeline details.
 
-## Versioning
+## Versioning and changelog entries
 
-Lockstep `0.x` for the 3 public packages (`fixed` in `.changeset/config.json`) until API freeze.
+The three published packages use lockstep versions until the API freeze:
+`@gopdfjs/engine`, `@gopdfjs/adapter-browser`, and `@gopdfjs/adapter-node`.
+They are the only entries in the `fixed` group in `.changeset/config.json`,
+so a changeset for any one of them versions all three together. Changesets
+also writes the release notes into each package's `CHANGELOG.md` when
+`changeset version` runs (including the `changeset version` step in qingniao's
+release pipeline).
+
+Every pull request with a diff under `packages/` or `crates/` must include a
+new `.changeset/*.md` file. This is enforced by `scripts/require-changeset.mjs`
+in CI; the changeset README does not count. This requirement applies to
+private package implementation and test changes too. Docs, demo, spec, and
+site-only changes do not require a changeset unless the PR also changes a
+guarded path. For a guarded change, choose the public package whose release
+best represents the consumer impact. Internal implementation changes exposed
+through the engine should name `@gopdfjs/engine`.
+
+The `fixed` group makes all three package versions bump together when any one
+of them is named. It does not copy a changeset summary into omitted packages'
+changelogs: with `@changesets/cli/changelog`, the named package receives the
+summary and fixed-group siblings receive an `Updated dependencies` entry.
+When one change should have the same user-facing release note in all three
+changelogs, name all three packages in the frontmatter, as in this example:
+
+Choose the bump by consumer impact: `patch` for compatible fixes and small
+improvements, `minor` for compatible additions, and `major` for breaking
+changes. Keep the existing `0.x` version line until API freeze; do not use a
+major bump merely to signal a breaking change while the packages remain in
+`0.x`—use the Changesets `minor` bump for that change. A normal changeset
+should look like:
+
+```md
+---
+"@gopdfjs/engine": patch
+"@gopdfjs/adapter-browser": patch
+"@gopdfjs/adapter-node": patch
+---
+
+Fix compression option handling for PDFs with no metadata.
+```
+
+Write the summary as a concise, user-facing sentence describing the change
+and its effect. Avoid internal implementation details, issue-only notes, and
+duplicating the package/version heading that Changesets generates. Generated
+changelogs are release history; do not edit them by hand. The `changeset
+version` / qingniao flow updates versions and changelogs together.
