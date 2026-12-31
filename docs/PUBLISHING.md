@@ -159,16 +159,21 @@ also writes the release notes into each package's `CHANGELOG.md` when
 `changeset version` runs (including the `changeset version` step in qingniao's
 release pipeline).
 
-Add a changeset whenever a code or package metadata change affects behavior,
-compatibility, or installation for a consumer of any of these packages. This
-includes engine API and behavior changes, adapter behavior or runtime support,
-and dependency or packaging changes that affect published output. Name only
-the directly affected public package(s) in the changeset; the fixed group
-applies the version bump to all three. Do not add changesets for private
-plugin/runtime implementation details that do not change the public packages,
-or for docs, tests, and CI-only changes. If an internal change changes a
-consumer-visible result, add a changeset for the public package through which
-that behavior is exposed (usually `@gopdfjs/engine`).
+Every pull request with a diff under `packages/` or `crates/` must include a
+new `.changeset/*.md` file. This is enforced by `scripts/require-changeset.mjs`
+in CI; the changeset README does not count. This requirement applies to
+private package implementation and test changes too. Docs, demo, spec, and
+site-only changes do not require a changeset unless the PR also changes a
+guarded path. For a guarded change, choose the public package whose release
+best represents the consumer impact. Internal implementation changes exposed
+through the engine should name `@gopdfjs/engine`.
+
+The `fixed` group makes all three package versions bump together when any one
+of them is named. It does not copy a changeset summary into omitted packages'
+changelogs: with `@changesets/cli/changelog`, the named package receives the
+summary and fixed-group siblings receive an `Updated dependencies` entry.
+When one change should have the same user-facing release note in all three
+changelogs, name all three packages in the frontmatter, as in this example:
 
 Choose the bump by consumer impact: `patch` for compatible fixes and small
 improvements, `minor` for compatible additions, and `major` for breaking
@@ -180,6 +185,8 @@ should look like:
 ```md
 ---
 "@gopdfjs/engine": patch
+"@gopdfjs/adapter-browser": patch
+"@gopdfjs/adapter-node": patch
 ---
 
 Fix compression option handling for PDFs with no metadata.
@@ -187,9 +194,6 @@ Fix compression option handling for PDFs with no metadata.
 
 Write the summary as a concise, user-facing sentence describing the change
 and its effect. Avoid internal implementation details, issue-only notes, and
-duplicating the package/version heading that Changesets generates. Use one
-changeset to cover the public packages directly affected by the same change;
-the resulting entries in all three changelogs should describe the shared
-release consistently. The generated changelogs are release history; do not
-edit them by hand. The `changeset version` / qingniao flow updates versions
-and changelogs together.
+duplicating the package/version heading that Changesets generates. Generated
+changelogs are release history; do not edit them by hand. The `changeset
+version` / qingniao flow updates versions and changelogs together.
