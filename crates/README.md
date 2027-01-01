@@ -11,6 +11,8 @@ Host-testable PDF algorithms in **`crates/gopdf-*`** (`rlib` only).
 
 One shared `.wasm`; adapters decide init: browser `init()` fetches the co-located binary, Node feeds `.wasm` bytes to the same `init()`. No per-host JS duplication.
 
+`crates/gopdf-pdf/` is an internal Rust library for parsing classic PDF cross-reference tables and objects, then writing incremental updates. It preserves the original input bytes and supports native and `wasm32-unknown-unknown` compilation. The crate is not wired into the shipped WASM exports. It does not support xref streams, object streams, encryption, or full PDF conformance.
+
 `packages/engine/` is **JavaScript only**. Adapters **init** `@gopdfjs/wasm` (shared binary); engine builds runtime from adapter ports.
 
 ## Commands

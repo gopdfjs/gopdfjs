@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
+import { PDF_FIXTURES } from "@gopdfjs/fixtures";
 import { assertPdfBytesReadable } from "@gopdfjs/adapter/bytes";
 import { createEngine } from "@gopdfjs/engine";
 import { createNodeAdapter } from "../index";
@@ -84,6 +86,54 @@ describe("public Node engine API — extractImages", () => {
       const pixel = await readCenterPixel(outBytes, width, height);
       for (let channel = 0; channel < 4; channel++) {
         expect(Math.abs(pixel[channel] - expectedRgba[channel])).toBeLessThanOrEqual(tolerance);
+      }
+    },
+    60_000,
+  );
+
+  it(
+    "extracts decodable JPEG and PNG images generated from bmaupin-basic.pdf (DEV-274)",
+    async () => {
+      const engine = createEngine(await createNodeAdapter());
+      const basicPdf = new Uint8Array(readFileSync(PDF_FIXTURES.BMAUPIN_BASIC));
+
+      const pages = await engine.pdfToJpeg(basicPdf);
+      expect(pages).toHaveLength(1);
+      expect(pages[0].bytes.byteLength).toBeGreaterThan(0);
+
+      const jpegBytes = pages[0].bytes;
+      const decodedJpeg = await loadImage(Buffer.from(jpegBytes));
+      const expectedW = decodedJpeg.width;
+      const expectedH = decodedJpeg.height;
+      expect(expectedW).toBeGreaterThan(0);
+      expect(expectedH).toBeGreaterThan(0);
+
+      const canvas = createCanvas(expectedW, expectedH);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(decodedJpeg, 0, 0);
+      const pngBytes = new Uint8Array(await canvas.toBuffer("image/png"));
+
+      const inputs = [
+        { mimeType: "image/jpeg" as const, bytes: jpegBytes },
+        { mimeType: "image/png" as const, bytes: pngBytes },
+      ];
+
+      for (const { mimeType, bytes } of inputs) {
+        const pdfBytes = await engine.jpgToPdf([{ bytes, mimeType }]);
+        const results = await engine.extractImages(pdfBytes);
+        assertPdfBytesReadable(pdfBytes);
+
+        expect(results).toHaveLength(1);
+        expect(results[0].page).toBe(1);
+        expect(results[0].blob.type).toBe("image/png");
+        expect(results[0].blob.size).toBeGreaterThan(0);
+
+        const outBytes = new Uint8Array(await results[0].blob.arrayBuffer());
+        expect(outBytes.subarray(0, 8)).toEqual(PNG_SIGNATURE);
+
+        const decoded = await loadImage(Buffer.from(outBytes));
+        expect(decoded.width).toBe(expectedW);
+        expect(decoded.height).toBe(expectedH);
       }
     },
     60_000,
