@@ -7,38 +7,8 @@
 - dba3636: Add `repository` metadata so npm trusted publishing can attach provenance.
 - 78119e7: Fix `extractImages` on Node for PDFs containing embedded JPEG and PNG images by converting `RGB_24BPP`, `RGBA_32BPP`, and `GRAYSCALE_1BPP` pdf.js buffers via `ctx.createImageData` (and handling `ImageBitmap` sources) instead of calling global `new ImageData`.
 
-## 0.2.0
+## 0.1.0
 
-### Minor Changes
+First public npm release (2026-07-11).
 
-- 21fa76a: First public npm release at 0.2.0 (lockstep).
-
-  - `@gopdfjs/engine` — env-agnostic `createEngine(adapter)`; bundles internal `@gopdfjs/*`
-  - `@gopdfjs/adapter-browser` — `createBrowserGopdf()`; WASM in tarball
-  - `@gopdfjs/adapter-node` — `createNodeGopdf()`; WASM + OCR
-
-  All features via `engine.*()` only.
-
-## 0.2.0
-
-### Minor Changes
-
-- 06eeaa3: First public npm release (0.2.0 lockstep).
-
-  - `@gopdfjs/engine` — `createEngine(adapter)`; env-agnostic
-  - `@gopdfjs/adapter-browser` — `createBrowserGopdf()`; WASM vendored
-  - `@gopdfjs/adapter-node` — `createNodeGopdf()`; WASM + OCR
-
-  All features via `engine.*()` only.
-
-## 0.2.0
-
-### Minor Changes
-
-- c330860: First public npm release (0.2.0 lockstep).
-
-  - `@gopdfjs/engine` — `createEngine(adapter)`; bundles internal `@gopdfjs/*`; env-agnostic (no browser/Node imports).
-  - `@gopdfjs/adapter-browser` — `createBrowserGopdf()`; WASM vendored in tarball.
-  - `@gopdfjs/adapter-node` — `createNodeGopdf()`; WASM + OCR ports; integration bytes-chain test lives here.
-
-  All features via `engine.*()` only.
+- `createEngine(adapter)`, env-agnostic; bundles the internal `@gopdfjs/*` packages. All features via `engine.*()`.
