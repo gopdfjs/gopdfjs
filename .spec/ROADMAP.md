@@ -210,7 +210,7 @@ Reserved: **0060**.
 | 0049–0056 | (proposed tools) | Proposed | active |
 | 0057 | [WASM Worker](rfc/completed/0057-rust-wasm-engine-architecture.md) | Closed | completed |
 | 0058 | [Engine layering](rfc/completed/0058-engine-plugin-charter.md) | Closed | completed |
-| 0059 | [PDF Object Layer](rfc/0059-pdf-object-layer.md) | Proposed | active |
+| 0059 | [PDF Object Layer](rfc/0059-pdf-object-layer.md) | Approved | active |
 | 0061 | [Understand PDF](rfc/0061-understand-pdf.md) | Implemented (L3) / Planned (L1) | active |
 
 *(Full paths for 0023–0056: see `.spec/rfc/` listing.)*
