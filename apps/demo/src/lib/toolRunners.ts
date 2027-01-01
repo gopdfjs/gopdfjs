@@ -12,6 +12,7 @@ export type ToolRunResult =
   | { kind: "images"; items: { blob: Blob; name: string; page: number }[]; summary: string };
 
 const DEMO_PASSWORD_DEFAULT = "gopdf-demo";
+export const DEMO_OCR_LANG_DEFAULT = "eng";
 
 /** Copy bytes so WASM/worker cannot detach the demo's retained buffers. */
 function ownBytes(bytes: Uint8Array): Uint8Array {
@@ -222,6 +223,16 @@ export async function runToolDemo(
       const bytes = requirePdf(ownedCtx);
       const text = await engine.pdfToText(bytes, { format: "txt" });
       return { kind: "text", text, summary: `${text.length} characters extracted` };
+    }
+    case "ocr": {
+      const bytes = requirePdf(ownedCtx);
+      const lang = ownedCtx.ocrLang?.trim() || DEMO_OCR_LANG_DEFAULT;
+      const text = await engine.ocr(bytes, lang);
+      return {
+        kind: "text",
+        text,
+        summary: `${text.length} characters recognized (${lang})`,
+      };
     }
     case "extract-images": {
       const bytes = requirePdf(ownedCtx);

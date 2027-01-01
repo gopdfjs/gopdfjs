@@ -12,6 +12,7 @@ import {
 } from "../lib/demoPreviewUrls";
 import { getBrowserEngine } from "../lib/engine";
 import {
+  DEMO_OCR_LANG_DEFAULT,
   defaultAuthorSource,
   runToolDemo,
   type ToolRunResult,
@@ -27,6 +28,7 @@ export type ToolDemoState = {
   imageNames: string[];
   stampFileName: string | null;
   password: string;
+  ocrLang: string;
   textSource: string;
   busy: boolean;
   error: string | null;
@@ -43,6 +45,7 @@ export type ToolDemoActions = {
   onClearImages: () => void;
   onPickStamp: (file: File | null) => Promise<void>;
   onPasswordChange: (value: string) => void;
+  onOcrLangChange: (value: string) => void;
   onTextChange: (value: string) => void;
   onRun: () => Promise<void>;
   onDownload: () => void;
@@ -74,6 +77,7 @@ export function useToolDemo(tool: ToolDef): ToolDemoState & ToolDemoActions {
   const [stampFileName, setStampFileName] = useState<string | null>(null);
   const [stampBytes, setStampBytes] = useState<Uint8Array | undefined>();
   const [password, setPassword] = useState(DEMO_PASSWORD_DEFAULT);
+  const [ocrLang, setOcrLang] = useState(DEMO_OCR_LANG_DEFAULT);
   const [textSource, setTextSource] = useState(() => defaultAuthorSource(tool.id));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -190,13 +194,15 @@ export function useToolDemo(tool: ToolDef): ToolDemoState & ToolDemoActions {
         return { pdfBytes: pdfBytes ?? undefined, stampBytes };
       case "password-pdf":
         return { pdfBytes: pdfBytes ?? undefined, password };
+      case "ocr":
+        return { pdfBytes: pdfBytes ?? undefined, ocrLang };
       case "html-to-pdf":
       case "markdown-to-html":
         return { textSource };
       default:
         return { pdfBytes: pdfBytes ?? undefined };
     }
-  }, [demoKind, images, password, pdfBytes, pdfList, stampBytes, textSource]);
+  }, [demoKind, images, ocrLang, password, pdfBytes, pdfList, stampBytes, textSource]);
 
   const canRun = useMemo(() => {
     if (busy) return false;
@@ -259,6 +265,7 @@ export function useToolDemo(tool: ToolDef): ToolDemoState & ToolDemoActions {
     imageNames: images.map((item) => item.name),
     stampFileName,
     password,
+    ocrLang,
     textSource,
     busy,
     error,
@@ -272,10 +279,11 @@ export function useToolDemo(tool: ToolDef): ToolDemoState & ToolDemoActions {
     onClearImages,
     onPickStamp,
     onPasswordChange: setPassword,
+    onOcrLangChange: setOcrLang,
     onTextChange: setTextSource,
     onRun,
     onDownload,
   };
 }
 
-export { IMAGE_ACCEPT, DEMO_PASSWORD_DEFAULT };
+export { IMAGE_ACCEPT, DEMO_PASSWORD_DEFAULT, DEMO_OCR_LANG_DEFAULT };

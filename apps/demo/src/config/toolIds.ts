@@ -24,6 +24,7 @@ export const TOOL_IDS = [
   "repair",
   "pdf-to-jpeg",
   "pdf-to-text",
+  "ocr",
   "extract-images",
   "extract-text-runs",
   "pdf-to-word",

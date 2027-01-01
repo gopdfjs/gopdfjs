@@ -62,7 +62,7 @@ Ship **`@gopdfjs/engine`** + **`adapter-browser`** + **`adapter-node`** to npm. 
 | **P0** | `publishConfig` on those 3 only — **plugin-* stay `private`** | partial |
 | **P0** | Bundler WASM docs (Vite) | ❌ |
 | **P1** | Plugin Vitest gaps (organize · crop · sign · page-numbers · header-footer) | ❌ |
-| **P1** | OCR demo route + e2e (0020) | ❌ |
+| **P1** | OCR demo route + e2e (0020) | ✅ |
 | **P1** | Node adapter integration (0058 §3.4) | partial |
 | **P2** | 0008 P2 · full 0028/0042 WASM · PDF Object Layer | future |
 
@@ -98,7 +98,7 @@ Ship **`@gopdfjs/engine`** + **`adapter-browser`** + **`adapter-node`** to npm. 
 | 0016 | Header/footer | **PARTIAL** | same | ❌ | ✓ | Vitest + npm `dist` |
 | 0017 | JPG→PDF | **PARTIAL** | struct + engine WASM | ✓ | ✓ | npm `dist` |
 | 0018 | PDF→JPG | **PARTIAL** | engine `renderPage` | ✓ | ✓ | npm `dist` |
-| 0020 | OCR | **PARTIAL** | `plugin-extract` / engine | partial | ❌ no demo | demo + e2e + npm `dist` |
+| 0020 | OCR | **PARTIAL** | `plugin-extract` / engine | partial | ✓ | npm `dist` |
 | 0021 | Protect | **PARTIAL** | `plugin-struct` | ✓ | ✓ | npm `dist` |
 | 0022 | Unlock | **PARTIAL** | same | ✓ | ✓ | npm `dist` |
 | 0040 | Resize | **PARTIAL** | `plugin-struct` + engine | ✓ | — | product UI in ilovepdf; npm `dist` |
