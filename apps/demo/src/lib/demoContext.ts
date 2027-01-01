@@ -11,5 +11,6 @@ export type DemoContext = {
   images?: DemoImageInput[];
   stampBytes?: Uint8Array;
   password?: string;
+  ocrLang?: string;
   textSource?: string;
 };

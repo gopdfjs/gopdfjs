@@ -118,6 +118,37 @@ describe("toolRunners", () => {
     expect(jpgToPdf).toHaveBeenCalledWith([{ bytes: imageBytes, mimeType: "image/jpeg" }]);
   });
 
+  it("runs ocr with default eng language", async () => {
+    const engine = mockEngine();
+    const ocr = vi.spyOn(engine, "ocr");
+    const input = new Uint8Array([1, 2, 3]);
+    const result = await runToolDemo(engine, "ocr", { pdfBytes: input });
+    expect(ocr).toHaveBeenCalledWith(input, "eng");
+    expect(result).toEqual({
+      kind: "text",
+      text: "ocr",
+      summary: "3 characters recognized (eng)",
+    });
+  });
+
+  it("runs ocr with trimmed custom language", async () => {
+    const engine = mockEngine();
+    const ocr = vi.spyOn(engine, "ocr");
+    const input = new Uint8Array([1, 2, 3]);
+    const result = await runToolDemo(engine, "ocr", { pdfBytes: input, ocrLang: " deu " });
+    expect(ocr).toHaveBeenCalledWith(input, "deu");
+    expect(result).toEqual({
+      kind: "text",
+      text: "ocr",
+      summary: "3 characters recognized (deu)",
+    });
+  });
+
+  it("rejects ocr when pdfBytes is missing", async () => {
+    const engine = mockEngine();
+    await expect(runToolDemo(engine, "ocr", {})).rejects.toThrow("Upload a PDF first.");
+  });
+
   it("classifies input kinds", () => {
     expect(toolInputKind("merge")).toBe("pdf");
     expect(toolInputKind("html-to-pdf")).toBe("html");
