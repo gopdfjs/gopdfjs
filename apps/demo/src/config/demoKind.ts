@@ -8,6 +8,7 @@ export type DemoKind =
   | "pdf-to-jpeg"
   | "extract-images"
   | "pdf-to-text"
+  | "ocr"
   | "json-export"
   | "blob-export"
   | "password-pdf"
@@ -47,6 +48,7 @@ const KIND_BY_TOOL = new Map<ToolId, DemoKind>([
   ["pdf-to-jpeg", "pdf-to-jpeg"],
   ["extract-images", "extract-images"],
   ["pdf-to-text", "pdf-to-text"],
+  ["ocr", "ocr"],
   ["protect", "password-pdf"],
   ["unlock", "password-pdf"],
   ["sign", "sign-pdf"],

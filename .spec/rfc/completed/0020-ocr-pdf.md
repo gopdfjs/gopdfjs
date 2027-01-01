@@ -44,7 +44,7 @@ The current architecture — Worker pool with one Worker per CPU core, each runn
 | **CLI** | `gopdf-cli ocr` | node | **Out of repo** | [`gopdf-cli`](https://github.com/gopdfjs/gopdf-cli) — not OSS gate |
 | **Rust / WASM** | — | — | N/A (tesseract.js) | per RFC + [0057](0057-rust-wasm-engine-architecture.md) |
 | **Vitest** | — | — | **Partial** | `packages/plugin-extract` |
-| **Browser e2e** | — | browser | **Not done** | `apps/demo/e2e/tools/ocr-pdf.spec.ts` |
+| **Browser e2e** | — | browser | **Done** | `apps/demo/e2e/tools/ocr-pdf.spec.ts` + `all-tools.spec.ts` |
 | **ilovepdf** | — | — | out of repo | consumes npm; not OSS gate |
 
 **Verdict**: **PARTIAL** — OSS gate only ([`docs/PUBLISHING.md`](../../docs/PUBLISHING.md)). **Not** gated on `gopdf-cli` (separate repo).

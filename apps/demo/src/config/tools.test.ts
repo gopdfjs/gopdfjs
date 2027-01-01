@@ -20,4 +20,15 @@ describe("tool registry", () => {
     const paths = TOOL_REGISTRY.map((tool) => tool.path);
     expect(new Set(paths).size).toBe(paths.length);
   });
+
+  it("registers the OCR route backed by engine.ocr", () => {
+    const ocr = TOOL_REGISTRY.find((tool) => tool.id === "ocr");
+    expect(ocr).toMatchObject({
+      id: "ocr",
+      path: "/tools/ocr",
+      engineMethod: "ocr",
+      demoKind: "ocr",
+      rfc: "RFC 0020",
+    });
+  });
 });

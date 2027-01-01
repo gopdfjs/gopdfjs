@@ -98,6 +98,7 @@ async function assertDemoOutput(
       await expect(page.getByTestId("image-result")).toBeVisible({ timeout: timeoutMs });
       break;
     case "pdf-to-text":
+    case "ocr":
     case "markdown-to-html":
       await expect(page.getByTestId("tool-text-output")).toBeVisible({ timeout: timeoutMs });
       break;
