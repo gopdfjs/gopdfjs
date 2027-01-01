@@ -12,24 +12,12 @@ const PUBLIC_NPM_PACKAGES = [
   "packages/adapter-browser/package.json",
   "packages/adapter-node/package.json",
 ];
-const PRIVATE_NPM_PACKAGES = [
-  "packages/adapter/package.json",
-  "packages/fixtures/package.json",
-  "packages/model/package.json",
-  "packages/plugin/package.json",
-  "packages/plugin-annotate/package.json",
-  "packages/plugin-author/package.json",
-  "packages/plugin-compare/package.json",
-  "packages/plugin-extract/package.json",
-  "packages/plugin-grayscale/package.json",
-  "packages/plugin-inspect/package.json",
-  "packages/plugin-redact/package.json",
-  "packages/plugin-repair/package.json",
-  "packages/plugin-shrink/package.json",
-  "packages/plugin-struct/package.json",
-  "packages/runtime/package.json",
-  "packages/wasm/package.json",
-];
+// Every other workspace package is internal, including ones added later.
+const PRIVATE_NPM_PACKAGES = fs
+  .readdirSync(path.join(ROOT, "packages"))
+  .sort()
+  .map((dir) => `packages/${dir}/package.json`)
+  .filter((rel) => !PUBLIC_NPM_PACKAGES.includes(rel) && fs.existsSync(path.join(ROOT, rel)));
 
 const ENGINE_INDEX_FORBIDDEN = [
   /\bGopdfAdapter\b/,
