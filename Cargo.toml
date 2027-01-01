@@ -3,6 +3,7 @@ members = [
     "crates/gopdf-compress",
     "crates/gopdf-image",
     "crates/gopdf-linearize",
+    "crates/gopdf-pdf",
     "packages/wasm/rust",
 ]
 resolver = "2"
@@ -20,6 +21,7 @@ console_error_panic_hook = "0.1"
 gopdf-compress = { path = "crates/gopdf-compress" }
 gopdf-image = { path = "crates/gopdf-image" }
 gopdf-linearize = { path = "crates/gopdf-linearize" }
+gopdf-pdf = { path = "crates/gopdf-pdf" }
 
 [profile.release]
 # Optimise for size — critical for WASM binary budget (<1 MB gzipped per RFC 0057)
