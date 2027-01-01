@@ -47,3 +47,11 @@ test("a new changeset markdown file passes", () => {
   assert.equal(result.ok, true);
   assert.equal(result.reason, "changeset-present");
 });
+
+test("a test-only package diff does not need a changeset", () => {
+  const result = evaluateChangesetGate([
+    "packages/plugin-struct/src/__tests__/crop.test.ts",
+    "packages/engine/src/gopdf.test.ts",
+  ]);
+  assert.equal(result.ok, true);
+});

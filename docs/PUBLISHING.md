@@ -96,7 +96,7 @@ Optional **`qingniao.config.json`**: `{ "publish": { "skipExisting": true } }`.
 
 Pushing a `v*` tag publishes ([RFC 0062](../.spec/rfc/0062-github-actions-release-pipeline.md)). There is one long-lived branch, `main`.
 
-1. Feature work reaches `main` by pull request. A diff under `packages/` or `crates/` must add a `.changeset/*.md` file.
+1. Feature work reaches `main` by pull request. A diff under `packages/` or `crates/` must add a `.changeset/*.md` file; test-only diffs are exempt.
 2. When ready to release, on an up-to-date `main`:
 
 ```bash
