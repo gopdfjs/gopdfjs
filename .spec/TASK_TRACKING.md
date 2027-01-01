@@ -13,7 +13,7 @@ PUBLISH    dist/ build · exports → dist · un-private · Vite WASM docs
 PARTIAL    0006–0022 npm coded; global blocker = npm dist
 PARTIAL    0028 0042 WASM stubs
 CLOSED     0057 0058 architecture RFCs → completed/
-NOT START  0023–0027 0029–0034 0036–0039 0043–0045 0049–0054 0056 0059
+NOT START  0023–0027 0029–0034 0036–0039 0043–0045 0049–0054 0056
 PARTIAL    0055 ZIP→PDF `engine.zipToPdf` (Office out of scope; no demo route)
 PARTIAL    0040–0041 plugin-struct + engine (product UI in ilovepdf)
 DEFERRED   0046–0048 AI

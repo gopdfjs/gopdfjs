@@ -170,8 +170,8 @@ Reserved: **0060**.
 | **DONE** (strict OSS) | 0 | — npm `dist` + publish blocks all tools |
 | **DONE** (0008 P1 only) | 1 | 0008 Phase 1 — WASM + dedicated e2e |
 | **PARTIAL** | 21 | 0006–0018, 0020–0022, 0008 P2, 0028, 0040–0041, 0042, 0035?, 0055, 0061 |
-| **CLOSED** | 6 | 0001–0004 umbrellas · 0057 · 0058 architecture |
-| **NOT STARTED** | 26 | 0019, 0023–0027, 0029–0034, 0036–0039, 0043–0045, 0049–0054, 0056, 0059 |
+| **CLOSED** | 7 | 0001–0004 umbrellas · 0057 · 0058 architecture · 0059 PDF Object Layer |
+| **NOT STARTED** | 25 | 0019, 0023–0027, 0029–0034, 0036–0039, 0043–0045, 0049–0054, 0056 |
 | **DEFERRED** | 3 | 0046–0048 |
 
 ---
