@@ -11,8 +11,6 @@ describe("cropPdf", () => {
     expect(doc.getPageCount()).toBe(2);
     const page = doc.getPage(0);
     const crop = page.getCropBox();
-    const media = page.getMediaBox();
-    expect(crop.width).toBeLessThan(media.width);
-    expect(crop.height).toBeLessThan(media.height);
+    expect(crop).toMatchObject({ x: 5, y: 10, width: 190, height: 180 });
   });
 });

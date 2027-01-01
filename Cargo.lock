@@ -125,6 +125,10 @@ name = "gopdf-linearize"
 version = "0.1.0"
 
 [[package]]
+name = "gopdf-pdf"
+version = "0.1.0"
+
+[[package]]
 name = "gopdf-wasm"
 version = "0.1.0"
 dependencies = [
