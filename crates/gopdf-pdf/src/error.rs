@@ -61,6 +61,8 @@ pub enum PdfError {
     },
     /// The input uses a PDF feature outside this milestone's supported scope.
     Unsupported(UnsupportedFeature),
+    /// Incremental serialization failed (invalid object number, value, range, or offset).
+    Serialization(String),
 }
 
 impl fmt::Display for PdfError {
@@ -116,6 +118,7 @@ impl fmt::Display for PdfError {
                 "generation mismatch for object {obj_num}: requested {requested}, actual {actual}"
             ),
             Self::Unsupported(feature) => write!(f, "unsupported PDF feature: {feature}"),
+            Self::Serialization(msg) => write!(f, "serialization error: {msg}"),
         }
     }
 }

@@ -1,11 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::{PdfError, UnsupportedFeature};
-use crate::object::ObjectRef;
+use crate::object::{Object, ObjectRef};
 use crate::syntax::{
     consume_eol, is_whitespace, parse_indirect_ref, parse_name, parse_u16_token, parse_u32_token,
-    parse_usize_token, read_token, scan_dict_entries, skip_horizontal_ws, skip_ws_and_comments,
-    starts_with_keyword, trim_ws_and_comments,
+    parse_usize_token, parse_value, read_token, scan_dict_entries, skip_horizontal_ws,
+    skip_ws_and_comments, starts_with_keyword, trim_ws_and_comments,
 };
 
 /// Parsed `%PDF-major.minor` file header.
@@ -29,6 +29,7 @@ pub struct Trailer {
     pub root: Option<ObjectRef>,
     pub info: Option<ObjectRef>,
     pub prev: Option<usize>,
+    pub id: Option<[Vec<u8>; 2]>,
 }
 
 /// One revision in a classic xref `/Prev` chain.
@@ -413,6 +414,7 @@ fn parse_trailer(bytes: &[u8], trailer_kw_pos: usize) -> Result<Trailer, PdfErro
     let mut root: Option<ObjectRef> = None;
     let mut info: Option<ObjectRef> = None;
     let mut prev: Option<usize> = None;
+    let mut id: Option<[Vec<u8>; 2]> = None;
 
     for (key, span) in entries {
         let val = trim_ws_and_comments(&bytes[span]);
@@ -475,6 +477,39 @@ fn parse_trailer(bytes: &[u8], trailer_kw_pos: usize) -> Result<Trailer, PdfErro
                     info = Some(parsed);
                 }
             }
+            b"ID" => {
+                if val == b"null" {
+                    id = None;
+                } else {
+                    let (parsed, end) = parse_value(val, 0, 0).map_err(PdfError::InvalidTrailer)?;
+                    if skip_ws_and_comments(val, end) != val.len() {
+                        return Err(PdfError::InvalidTrailer(
+                            "unexpected trailing bytes in /ID value".into(),
+                        ));
+                    }
+                    match parsed {
+                        Object::Array(mut items) if items.len() == 2 => {
+                            let second = items.pop().expect("len checked");
+                            let first = items.pop().expect("len checked");
+                            match (first, second) {
+                                (Object::String(a), Object::String(b)) => {
+                                    id = Some([a, b]);
+                                }
+                                _ => {
+                                    return Err(PdfError::InvalidTrailer(
+                                        "/ID array entries must be PDF strings".into(),
+                                    ));
+                                }
+                            }
+                        }
+                        _ => {
+                            return Err(PdfError::InvalidTrailer(
+                                "/ID must be an array of two PDF strings".into(),
+                            ));
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -485,6 +520,7 @@ fn parse_trailer(bytes: &[u8], trailer_kw_pos: usize) -> Result<Trailer, PdfErro
         root,
         info,
         prev,
+        id,
     })
 }
 
