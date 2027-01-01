@@ -35,6 +35,10 @@ PUBLISH    docs/PUBLISHING.md checklist
 
 ---
 
+## Active
+
+- [ ] Implement RFC 0062: GitHub Actions CI/CD: feature PRs to develop, weekly promote to main, npm release on main (RFC 0062)
+
 ## Done
 
 - [x] RFC layout: flat `.spec/rfc/` + `completed/` + `pending/`
@@ -59,7 +63,7 @@ PUBLISH    docs/PUBLISHING.md checklist
 - [ ] **`dist/` + `publishConfig`** — **only** `@gopdfjs/engine` · `adapter-browser` · `adapter-node`
 - [ ] **`plugin-*` stay `private: true`** — monorepo internal; engine bundles for npm (RFC 0058)
 - [ ] **Vite/webpack WASM bundler docs** in `docs/PUBLISHING.md`
-- [ ] **CHANGELOG** + version bump strategy
+- [x] **CHANGELOG** + version bump strategy — three public packages are fixed together; rules and entry format in `docs/PUBLISHING.md`
 
 ## In progress — P1 verification (OSS)
 
