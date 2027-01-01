@@ -1,6 +1,11 @@
 use flate2::{write::ZlibEncoder, Compression};
 use std::io::Write;
 
+mod image_reencode;
+mod quality;
+
+pub use quality::Quality;
+
 /// Compression preset → flate2 level mapping.
 fn compression_level(level: &str) -> Compression {
     match level {
@@ -27,7 +32,59 @@ fn compression_level(level: &str) -> Compression {
 pub fn compress_pdf<F: FnMut(f32)>(
     bytes: &[u8],
     level: &str,
+    on_progress: F,
+) -> Result<Vec<u8>, String> {
+    compress_pdf_with_quality(bytes, level, None, on_progress)
+}
+
+/// [`compress_pdf`] plus RFC 0008 Phase 2 lossy image XObject re-encode.
+///
+/// `quality`: `None` preserves exact Phase 1 behavior (output and progress
+/// callback timing are unchanged from `compress_pdf`) — Phase 2 never runs.
+/// `Some(q)` with `q` outside `1..=100` returns a typed error **before** the
+/// Phase 1 byte scan or any document parsing begins, per RFC 0008 §4 ("Invalid
+/// quality values return a typed error before any PDF mutation"). On a valid
+/// quality, Phase 2 runs first — parsing the input via `gopdf-pdf`, re-encoding
+/// supported JPEG image XObjects, and writing an incremental update — then
+/// Phase 1's stream recompression runs on that result exactly as it would on
+/// any other input.
+///
+/// If the input cannot be parsed as a PDF object graph at all (`gopdf-pdf`
+/// parse failure), Phase 2 is skipped and Phase 1 still runs on the original
+/// bytes — malformed-but-byte-scannable input keeps working as it did before
+/// Phase 2 existed.
+pub fn compress_pdf_with_quality<F: FnMut(f32)>(
+    bytes: &[u8],
+    level: &str,
+    quality: Option<u8>,
     mut on_progress: F,
+) -> Result<Vec<u8>, String> {
+    let quality = quality.map(Quality::new).transpose()?;
+
+    let phase2_input: std::borrow::Cow<[u8]> = match quality {
+        None => std::borrow::Cow::Borrowed(bytes),
+        Some(quality) => match gopdf_pdf::Document::parse(bytes) {
+            Ok(mut doc) => {
+                image_reencode::reencode_images(&mut doc, quality).map_err(|e| e.to_string())?;
+                if doc.has_edits() {
+                    std::borrow::Cow::Owned(doc.write_incremental().map_err(|e| e.to_string())?)
+                } else {
+                    std::borrow::Cow::Borrowed(bytes)
+                }
+            }
+            // Not parseable as a PDF object graph — Phase 1's byte scan doesn't
+            // need a valid object graph, so fall back to it on the original bytes.
+            Err(_) => std::borrow::Cow::Borrowed(bytes),
+        },
+    };
+
+    compress_pdf_phase1(&phase2_input, level, &mut on_progress)
+}
+
+fn compress_pdf_phase1<F: FnMut(f32)>(
+    bytes: &[u8],
+    level: &str,
+    on_progress: &mut F,
 ) -> Result<Vec<u8>, String> {
     let compression = compression_level(level);
     let len = bytes.len().max(1) as f32;
@@ -245,5 +302,64 @@ mod tests {
         let pos = hdr.0 + hdr.1;
         let rel = find_bytes(&out[pos..], b"endstream").unwrap();
         assert_eq!(inflate(&out[pos..pos + rel]), payload);
+    }
+
+    // ── RFC 0008 Phase 2 — `compress_pdf_with_quality` ────────────────────────
+
+    #[test]
+    fn quality_none_matches_compress_pdf_output_and_progress_exactly() {
+        let payload: Vec<u8> = "quality=None must be identical to Phase 1".repeat(4).into_bytes();
+        let pdf = pdf_with_zlib_stream(b"stream\n", &payload, b"%%EOF\n");
+
+        let mut phase1_samples = Vec::new();
+        let phase1_out = compress_pdf(&pdf, "recommended", |p| phase1_samples.push(p)).unwrap();
+
+        let mut quality_none_samples = Vec::new();
+        let quality_none_out =
+            compress_pdf_with_quality(&pdf, "recommended", None, |p| quality_none_samples.push(p))
+                .unwrap();
+
+        assert_eq!(phase1_out, quality_none_out);
+        assert_eq!(phase1_samples, quality_none_samples);
+    }
+
+    #[test]
+    fn quality_zero_is_rejected_before_any_mutation() {
+        let pdf = pdf_with_zlib_stream(b"stream\n", b"hello", b"%%EOF\n");
+        let mut progress_calls = 0;
+        let err = compress_pdf_with_quality(&pdf, "recommended", Some(0), |_| {
+            progress_calls += 1;
+        })
+        .unwrap_err();
+
+        assert!(err.contains("quality"), "error should mention quality: {err}");
+        assert_eq!(
+            progress_calls, 0,
+            "no progress callback before quality validation fails"
+        );
+    }
+
+    #[test]
+    fn quality_101_is_rejected() {
+        let pdf = pdf_with_zlib_stream(b"stream\n", b"hello", b"%%EOF\n");
+        assert!(compress_pdf_with_quality(&pdf, "recommended", Some(101), |_| {})
+            .unwrap_err()
+            .contains("quality"));
+    }
+
+    #[test]
+    fn unparseable_object_graph_falls_back_to_phase1_with_quality_set() {
+        // This module's own byte-scan fixtures have no valid xref table, so
+        // `gopdf_pdf::Document::parse` rejects them — Phase 2 must not error out
+        // on that; it should fall back to running Phase 1 on the original bytes,
+        // exactly as if quality had been None.
+        let payload = b"quality set but object graph is unparseable".repeat(2);
+        let pdf = pdf_with_zlib_stream(b"stream\n", &payload, b"%%EOF\n");
+
+        let with_quality =
+            compress_pdf_with_quality(&pdf, "recommended", Some(80), |_| {}).unwrap();
+        let without_quality = compress_pdf(&pdf, "recommended", |_| {}).unwrap();
+
+        assert_eq!(with_quality, without_quality);
     }
 }

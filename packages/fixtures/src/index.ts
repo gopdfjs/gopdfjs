@@ -17,6 +17,8 @@ export const PDF_FIXTURES = {
   PY_PDF_LIBRE_WRITER: path.join(PDF_FIXTURES_DIR, "py-pdf-libre-writer.pdf"),
   PY_PDF_4_PAGES: path.join(PDF_FIXTURES_DIR, "py-pdf-4-pages.pdf"),
   PDFJS_ANNOTATION_LINK: path.join(PDF_FIXTURES_DIR, "pdfjs-annotation-link.pdf"),
+  /** Single-page, one DCTDecode image XObject (RFC 0008 Phase 2 image re-encode tests). */
+  JPEG_IMAGE: path.join(PDF_FIXTURES_DIR, "jpeg-image.pdf"),
 } as const;
 
 export type PdfFixtureId = keyof typeof PDF_FIXTURES;

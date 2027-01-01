@@ -5,8 +5,8 @@ import { loadGopdfWasm } from "./loadWasm";
 export async function createNodeEngine(): Promise<GopdfEngine> {
   const { compress_pdf, encode_images, grayscale_pdf, linearize_pdf } = await loadGopdfWasm();
   return {
-    async compressPdf(bytes, level, onProgress) {
-      return compress_pdf(bytes, level, onProgress ? (p) => onProgress(p) : undefined);
+    async compressPdf(bytes, level, quality, onProgress) {
+      return compress_pdf(bytes, level, quality, onProgress ? (p) => onProgress(p) : undefined);
     },
     async encodeImages(pixelsFlat, widths, heights, format: ImageFormat, quality = 92) {
       return encode_images(

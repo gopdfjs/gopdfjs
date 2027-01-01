@@ -14,9 +14,10 @@ pub fn init() {
 pub fn compress_pdf(
     bytes: &[u8],
     level: &str,
+    quality: Option<u8>,
     progress: Option<Function>,
 ) -> Result<Vec<u8>, JsError> {
-    gopdf_compress::compress_pdf(bytes, level, |p| {
+    gopdf_compress::compress_pdf_with_quality(bytes, level, quality, |p| {
         if let Some(cb) = progress.as_ref() {
             let _ = cb.call1(&JsValue::NULL, &JsValue::from_f64(p as f64));
         }

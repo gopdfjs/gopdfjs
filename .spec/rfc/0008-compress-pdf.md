@@ -214,3 +214,41 @@ Use the existing workspace path dependency on `gopdf-pdf`. Do not add `lopdf`. K
 | **ilovepdf** | — | — | out of repo | consumes npm; not OSS gate |
 
 **Verdict**: **PARTIAL** — OSS gate only ([`docs/PUBLISHING.md`](../../docs/PUBLISHING.md) · [`docs/PUBLISHING.md`](../../docs/PUBLISHING.md)). **Not** gated on `gopdf-cli` (separate repo).
+
+## 7. Known gaps (2027-01-01, DEV-299)
+
+Phase 2 is implemented in `crates/gopdf-compress` (JPEG XObject re-encode, quality-derived
+downsampling, `compress_pdf_with_quality`) and wired through to `GopdfEngine.compressPdf`'s
+new optional `quality` parameter in both `@gopdfjs/adapter-browser` and `@gopdfjs/adapter-node`
+— reachable today via `adapter.engine.compressPdf(bytes, level, quality)`. Two gaps remain
+before Phase 2 is reachable from the consumer-facing npm surface with its full success
+criteria met:
+
+1. **`@gopdfjs/engine`'s public `Gopdf.compressPdf()` does not call the Rust/WASM path at
+   all.** Since commit `9bef18f` (2026-07-10), `createEngine.ts` wires `compressPdf` to
+   `@gopdfjs/plugin-shrink` (a pdf-lib/pdf.js/canvas-based lossy re-encoder with its own
+   `low|med|high` level vocabulary), not to `adapter.engine`. This looks deliberate — a
+   dedicated test pins the routing, and RFC 0057/0058 (the closed architecture RFCs the
+   code actually follows) name `plugin-shrink`, not `gopdf-compress`, as compression's
+   owner, with WASM described only as an optional accelerator. §6's "Done (P1) via
+   `@gopdfjs/engine compressPdf()`" is therefore inaccurate for the consumer-facing
+   surface; it is accurate only for `GopdfEngine.compressPdf` (the WASM port). Deciding
+   whether to cut `Gopdf.compressPdf()` over to the Rust path — and reconciling that against
+   RFC 0057/0058 — is an architectural call bigger than this issue's scope; it needs a
+   decision from whoever owns those RFCs before implementation.
+2. **`gopdf-pdf` (RFC 0059, milestones 1–3) only implements incremental writes.**
+   `Document::write_incremental` keeps the entire original byte buffer as an exact prefix
+   and appends changed objects plus a new xref section — by design, for RFC 0059's
+   scope. For Phase 2 this means re-encoding an image XObject makes that *stream* smaller
+   (verified directly in `crates/gopdf-compress/src/image_reencode.rs`'s unit tests against
+   the parsed stream bytes), but the old, larger stream's bytes remain in the file as an
+   unreferenced prefix, plus a new xref section is appended — so the overall *file* can be
+   larger than the input, especially when the image is the bulk of the document's size.
+   §4's "image-heavy fixtures produce smaller PDFs" success criterion is not met for the
+   whole file under the current object layer; it would need a full (non-incremental)
+   rewrite serializer, which is out of this issue's scope (`gopdf-pdf` does not have one,
+   and adding one is its own RFC 0059 follow-on, not a Phase 2 concern).
+
+Everything else in §4's success criteria (JPEG re-encode correctness, `/Length` rewrite,
+unsupported-case pass-through, quality validation, Phase 1 preservation, Worker/Node parity)
+is implemented and tested against these two gaps' actual constraints.
