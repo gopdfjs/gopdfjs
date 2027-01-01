@@ -1,13 +1,15 @@
-//! Internal PDF object layer (RFC 0059 milestones 1–2).
+//! Internal PDF object layer (RFC 0059 milestones 1–3).
 //!
 //! Parses classic PDF cross-reference tables, trailer dictionaries, and `/Prev`
 //! revision chains, resolves indirect objects lazily into owned PDF values with
-//! per-object caching, and preserves stream payload byte ranges against the
-//! immutable source buffer without decoding filters.
+//! per-object caching, preserves stream payload byte ranges against the
+//! immutable source buffer without decoding filters, and serializes edits
+//! incrementally with minimal changed-object xref output.
 
 mod error;
 mod object;
 mod syntax;
+mod writer;
 mod xref;
 
 use std::collections::BTreeMap;
@@ -15,6 +17,7 @@ use std::collections::BTreeMap;
 pub use error::{PdfError, UnsupportedFeature};
 pub use object::{Dictionary, Object, ObjectRef, RawObject, Stream, StreamData};
 use object::{IndirectParseStep, ParsedObject};
+use writer::{EditedObject, TrailerMetadata};
 pub use xref::{PdfHeader, Trailer, XrefEntry, XrefRevision};
 
 /// Indexed PDF document backed by an immutable byte buffer.
@@ -31,6 +34,8 @@ pub struct Document {
     revisions: Vec<XrefRevision>,
     cache: BTreeMap<ObjectRef, ParsedObject>,
     parse_count: usize,
+    edits: BTreeMap<u32, EditedObject>,
+    next_obj_num: u32,
 }
 
 impl Document {
@@ -44,6 +49,7 @@ impl Document {
         let (header, header_end) = xref::parse_header(&bytes)?;
         let startxref = xref::find_startxref(&bytes)?;
         let (xref, revisions) = xref::parse_xref_chain(&bytes, header_end, startxref)?;
+        let next_obj_num = revisions[0].trailer.size;
         Ok(Self {
             bytes,
             header,
@@ -51,6 +57,8 @@ impl Document {
             revisions,
             cache: BTreeMap::new(),
             parse_count: 0,
+            edits: BTreeMap::new(),
+            next_obj_num,
         })
     }
 
@@ -79,6 +87,18 @@ impl Document {
         self.revisions.iter().find_map(|rev| rev.trailer.root)
     }
 
+    /// Document `/Info` reference from the newest revision that specifies one.
+    pub fn info(&self) -> Option<ObjectRef> {
+        self.revisions.iter().find_map(|rev| rev.trailer.info)
+    }
+
+    /// Document `/ID` pair from the newest revision that specifies one.
+    pub fn id(&self) -> Option<&[Vec<u8>; 2]> {
+        self.revisions
+            .iter()
+            .find_map(|rev| rev.trailer.id.as_ref())
+    }
+
     /// Merged (newest-wins) xref entry for `obj_num`.
     pub fn xref_entry(&self, obj_num: u32) -> Option<XrefEntry> {
         self.xref.get(&obj_num).copied()
@@ -91,8 +111,20 @@ impl Document {
 
     /// Lazily parse and cache the indirect object identified by `reference`, returning its owned value.
     ///
-    /// Only successful parses are stored in the cache.
+    /// Pending edits recorded via [`Document::set_object`] or [`Document::allocate_object`]
+    /// shadow the original source bytes. Only successful parses are stored in the cache.
     pub fn object(&mut self, reference: ObjectRef) -> Result<&Object, PdfError> {
+        if self.edits.contains_key(&reference.obj_num) {
+            let edited = &self.edits[&reference.obj_num];
+            if edited.gen_num != reference.gen_num {
+                return Err(PdfError::GenerationMismatch {
+                    obj_num: reference.obj_num,
+                    requested: reference.gen_num,
+                    actual: edited.gen_num,
+                });
+            }
+            return Ok(&edited.value);
+        }
         let mut visiting = Vec::new();
         self.ensure_resolved(reference, &mut visiting)?;
         Ok(&self.cache[&reference].value)
@@ -101,6 +133,106 @@ impl Document {
     /// Return a previously resolved owned PDF value without triggering parsing.
     pub fn cached_value(&self, reference: ObjectRef) -> Option<&Object> {
         self.cache.get(&reference).map(|entry| &entry.value)
+    }
+
+    /// Return a pending edit for `reference` without triggering parsing.
+    pub fn edited_object(&self, reference: ObjectRef) -> Option<&Object> {
+        self.edits
+            .get(&reference.obj_num)
+            .filter(|edited| edited.gen_num == reference.gen_num)
+            .map(|edited| &edited.value)
+    }
+
+    /// True if any modified or newly allocated objects are queued for incremental write.
+    pub fn has_edits(&self) -> bool {
+        !self.edits.is_empty()
+    }
+
+    /// Number of distinct object numbers queued for incremental write.
+    pub fn pending_edit_count(&self) -> usize {
+        self.edits.len()
+    }
+
+    /// Record a replacement for an existing in-use object or create a new object at `reference`.
+    pub fn set_object(&mut self, reference: ObjectRef, object: Object) -> Result<(), PdfError> {
+        if reference.obj_num == 0 {
+            return Err(PdfError::Serialization(
+                "object number 0 is reserved for the free-list head".into(),
+            ));
+        }
+        if reference.obj_num == u32::MAX {
+            return Err(PdfError::Serialization(
+                "object number u32::MAX exceeds maximum trailer /Size".into(),
+            ));
+        }
+
+        if let Some(existing) = self.edits.get(&reference.obj_num) {
+            if existing.gen_num != reference.gen_num {
+                return Err(PdfError::GenerationMismatch {
+                    obj_num: reference.obj_num,
+                    requested: reference.gen_num,
+                    actual: existing.gen_num,
+                });
+            }
+        } else if let Some(entry) = self.xref.get(&reference.obj_num).copied() {
+            match entry {
+                XrefEntry::Free { generation, .. } => {
+                    return Err(PdfError::FreeObject {
+                        requested: reference,
+                        entry_generation: generation,
+                    });
+                }
+                XrefEntry::InUse { generation, .. } => {
+                    if generation != reference.gen_num {
+                        return Err(PdfError::GenerationMismatch {
+                            obj_num: reference.obj_num,
+                            requested: reference.gen_num,
+                            actual: generation,
+                        });
+                    }
+                }
+            }
+        } else if reference.gen_num != 0 {
+            return Err(PdfError::GenerationMismatch {
+                obj_num: reference.obj_num,
+                requested: reference.gen_num,
+                actual: 0,
+            });
+        }
+
+        self.edits.insert(
+            reference.obj_num,
+            EditedObject {
+                gen_num: reference.gen_num,
+                value: object,
+            },
+        );
+        self.next_obj_num = self.next_obj_num.max(reference.obj_num + 1);
+        Ok(())
+    }
+
+    /// Allocate the next available object number at generation 0 and queue `object` for write.
+    pub fn allocate_object(&mut self, object: Object) -> Result<ObjectRef, PdfError> {
+        if self.next_obj_num == 0 || self.next_obj_num == u32::MAX {
+            return Err(PdfError::Serialization(
+                "no available object numbers left to allocate".into(),
+            ));
+        }
+        let obj_ref = ObjectRef::new(self.next_obj_num, 0);
+        self.set_object(obj_ref, object)?;
+        Ok(obj_ref)
+    }
+
+    /// Serialize pending edits as a deterministic incremental update preserving original bytes as an exact prefix.
+    pub fn write_incremental(&self) -> Result<Vec<u8>, PdfError> {
+        let meta = TrailerMetadata {
+            prior_size: self.revisions[0].trailer.size,
+            prior_xref_offset: self.revisions[0].xref_offset,
+            root: self.root(),
+            info: self.info(),
+            id: self.id(),
+        };
+        writer::write_incremental(&self.bytes, &self.edits, &meta)
     }
 
     /// Return the raw (undecoded) payload bytes for `stream` backed by this document.
@@ -113,6 +245,20 @@ impl Document {
         &mut self,
         reference: ObjectRef,
     ) -> Result<Option<&[u8]>, PdfError> {
+        if self.edits.contains_key(&reference.obj_num) {
+            let edited = &self.edits[&reference.obj_num];
+            if edited.gen_num != reference.gen_num {
+                return Err(PdfError::GenerationMismatch {
+                    obj_num: reference.obj_num,
+                    requested: reference.gen_num,
+                    actual: edited.gen_num,
+                });
+            }
+            return match &edited.value {
+                Object::Stream(stream) => Ok(stream.bytes(&self.bytes)),
+                _ => Ok(None),
+            };
+        }
         let mut visiting = Vec::new();
         self.ensure_resolved(reference, &mut visiting)?;
         match &self.cache[&reference].value {

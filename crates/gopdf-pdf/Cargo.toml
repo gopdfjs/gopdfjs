@@ -2,6 +2,6 @@
 name = "gopdf-pdf"
 version.workspace = true
 edition.workspace = true
-description = "PDF object layer: classic xref parser and lazy indirect-object lookup (RFC 0059)"
+description = "PDF object layer: classic xref parser, lazy indirect-object lookup, and incremental writer (RFC 0059)"
 
 [dependencies]
