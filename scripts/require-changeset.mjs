@@ -14,6 +14,9 @@ export const GUARDED_PREFIXES = ["packages/", "crates/"];
 export const CHANGESET_DIR = ".changeset/";
 export const CHANGESET_README = ".changeset/README.md";
 
+/** Tests never ship in a tarball. */
+const TEST_FILE = /\/__tests__\/|\.test\.[cm]?[jt]sx?$/;
+
 /**
  * @param {string} filePath
  * @returns {string}
@@ -29,7 +32,10 @@ function normalizePath(filePath) {
 export function changesetRequired(changedPaths) {
   return changedPaths.some((filePath) => {
     const normalized = normalizePath(filePath);
-    return GUARDED_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+    return (
+      !TEST_FILE.test(normalized) &&
+      GUARDED_PREFIXES.some((prefix) => normalized.startsWith(prefix))
+    );
   });
 }
 
