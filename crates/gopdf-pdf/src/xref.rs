@@ -3,7 +3,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::error::{PdfError, UnsupportedFeature};
 use crate::object::ObjectRef;
 use crate::syntax::{
-    consume_eol, is_whitespace, parse_indirect_ref, parse_u16_token, parse_u32_token,
+    consume_eol, is_whitespace, parse_indirect_ref, parse_name, parse_u16_token, parse_u32_token,
     parse_usize_token, read_token, scan_dict_entries, skip_horizontal_ws, skip_ws_and_comments,
     starts_with_keyword, trim_ws_and_comments,
 };
@@ -416,7 +416,7 @@ fn parse_trailer(bytes: &[u8], trailer_kw_pos: usize) -> Result<Trailer, PdfErro
 
     for (key, span) in entries {
         let val = trim_ws_and_comments(&bytes[span]);
-        match key {
+        match key.as_slice() {
             b"Encrypt" => {
                 if val != b"null" {
                     return Err(PdfError::Unsupported(UnsupportedFeature::EncryptedPdf));
@@ -515,7 +515,10 @@ fn looks_like_xref_stream(bytes: &[u8], offset: usize) -> bool {
         return false;
     };
     entries.iter().any(|(key, span)| {
-        *key == b"Type" && trim_ws_and_comments(&bytes[span.clone()]) == b"/XRef"
+        key.as_slice() == b"Type"
+            && parse_name(bytes, skip_ws_and_comments(bytes, span.start)).is_ok_and(
+                |(name, end)| skip_ws_and_comments(bytes, end) >= span.end && name == b"XRef",
+            )
     })
 }
 
