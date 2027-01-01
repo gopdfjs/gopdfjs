@@ -1,6 +1,11 @@
 {
   "name": "@gopdfjs/adapter-browser",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gopdfjs/gopdfjs.git",
+    "directory": "packages/adapter-browser"
+  },
   "description": "Browser GopdfAdapter — loads shared @gopdfjs/wasm (init fetches .wasm), pdf.js, canvas. Run pnpm --filter=@gopdfjs/wasm build:wasm first.",
   "type": "module",
   "exports": {
