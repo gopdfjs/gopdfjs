@@ -80,7 +80,7 @@ Ship **`@gopdfjs/engine`** + **`adapter-browser`** + **`adapter-node`** to npm. 
 | 0004 | Optimize/security umbrella | **CLOSED** | — | — | — | — | Child RFCs generated; [completed/0004](rfc/completed/0004-optimization-security-advanced-tools.md) |
 | 0005 | i18n | **MOVED OUT** | ilovepdf / gopdf.fyi | n/a | removed from OSS | — | Product `use-intl` stack; site uses i18next only |
 | 0057 | WASM Worker arch | **CLOSED** | n/a | Worker + 4 ops | `packages/engine` | compress only | Architecture RFC closed 2026-07-11; [completed/0057](rfc/completed/0057-rust-wasm-engine-architecture.md) |
-| 0058 | Engine plugin layering | **CLOSED** | n/a | see L1 column | docs + layers | export guards ✓ | Architecture RFC closed 2026-07-11; impl → [0059](rfc/0059-pdf-object-layer.md) · [PUBLISHING](../docs/PUBLISHING.md) |
+| 0058 | Engine plugin layering | **CLOSED** | n/a | see L1 column | docs + layers | export guards ✓ | Architecture RFC closed 2026-07-11; impl → [0059](rfc/completed/0059-pdf-object-layer.md) · [PUBLISHING](../docs/PUBLISHING.md) |
 
 ### Shipped tools (`completed/`) — OSS npm surface
 
@@ -170,8 +170,8 @@ Reserved: **0060**.
 | **DONE** (strict OSS) | 0 | — npm `dist` + publish blocks all tools |
 | **DONE** (0008 P1 only) | 1 | 0008 Phase 1 — WASM + dedicated e2e |
 | **PARTIAL** | 21 | 0006–0018, 0020–0022, 0008 P2, 0028, 0040–0041, 0042, 0035?, 0055, 0061 |
-| **CLOSED** | 6 | 0001–0004 umbrellas · 0057 · 0058 architecture |
-| **NOT STARTED** | 26 | 0019, 0023–0027, 0029–0034, 0036–0039, 0043–0045, 0049–0054, 0056, 0059 |
+| **CLOSED** | 7 | 0001–0004 umbrellas · 0057 · 0058 architecture · 0059 PDF Object Layer |
+| **NOT STARTED** | 25 | 0019, 0023–0027, 0029–0034, 0036–0039, 0043–0045, 0049–0054, 0056 |
 | **DEFERRED** | 3 | 0046–0048 |
 
 ---
@@ -210,7 +210,7 @@ Reserved: **0060**.
 | 0049–0056 | (proposed tools) | Proposed | active |
 | 0057 | [WASM Worker](rfc/completed/0057-rust-wasm-engine-architecture.md) | Closed | completed |
 | 0058 | [Engine layering](rfc/completed/0058-engine-plugin-charter.md) | Closed | completed |
-| 0059 | [PDF Object Layer](rfc/0059-pdf-object-layer.md) | Proposed | active |
+| 0059 | [PDF Object Layer](rfc/completed/0059-pdf-object-layer.md) | Implemented | completed |
 | 0061 | [Understand PDF](rfc/0061-understand-pdf.md) | Implemented (L3) / Planned (L1) | active |
 
 *(Full paths for 0023–0056: see `.spec/rfc/` listing.)*
@@ -241,7 +241,7 @@ Reserved: **0060**.
 
 1. **One concern** per file — no mono RFC mixing architecture + implementation backlog + publish checklist.
 2. **Close** when that concern’s spec job is done → `Status: Closed (…)` + `Closed: YYYY-MM-DD` → `completed/`.
-3. **Cannot close?** You wrote a mono RFC → **split** child RFCs (e.g. [0059](rfc/0059-pdf-object-layer.md)) or move work to TASK_TRACKING / PUBLISHING — then close the parent.
+3. **Cannot close?** You wrote a mono RFC → **split** child RFCs (e.g. [0059](rfc/completed/0059-pdf-object-layer.md)) or move work to TASK_TRACKING / PUBLISHING — then close the parent.
 4. **Never reopen** — new scope → new RFC **0062+** or amend a child.
 
 | Label | Close when |

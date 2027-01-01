@@ -12,8 +12,8 @@ Operational tasks linked to [ROADMAP.md](ROADMAP.md). Mark **Done** when merged 
 PUBLISH    dist/ build · exports → dist · un-private · Vite WASM docs
 PARTIAL    0006–0022 npm coded; global blocker = npm dist
 PARTIAL    0028 0042 WASM stubs
-CLOSED     0057 0058 architecture RFCs → completed/
-NOT START  0023–0027 0029–0034 0036–0039 0043–0045 0049–0054 0056 0059
+CLOSED     0057 0058 architecture RFCs · 0059 PDF Object Layer → completed/
+NOT START  0023–0027 0029–0034 0036–0039 0043–0045 0049–0054 0056
 PARTIAL    0055 ZIP→PDF `engine.zipToPdf` (Office out of scope; no demo route)
 PARTIAL    0040–0041 plugin-struct + engine (product UI in ilovepdf)
 DEFERRED   0046–0048 AI
@@ -74,7 +74,7 @@ PUBLISH    docs/PUBLISHING.md checklist
 
 ## To do — P2 (WASM depth)
 
-- [ ] PDF Object Layer ([RFC 0059](rfc/0059-pdf-object-layer.md))
+- [x] PDF Object Layer ([RFC 0059](rfc/completed/0059-pdf-object-layer.md))
 - [ ] 0008 P2 image re-encode
 - [ ] 0028 / 0042 full WASM (not stub)
 - [ ] 0019 L1 · 0061 L1
