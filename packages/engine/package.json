@@ -1,6 +1,11 @@
 {
   "name": "@gopdfjs/engine",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gopdfjs/gopdfjs.git",
+    "directory": "packages/engine"
+  },
   "description": "Consumer PDF API — createEngine(adapter) builds runtime from adapter, wires plugin-* into Gopdf.",
   "type": "module",
   "main": "./dist/index.js",
