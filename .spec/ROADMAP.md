@@ -187,7 +187,7 @@ Reserved: **0060**.
 | 0005 | [i18n](rfc/completed/0005-multi-language-support.md) | Moved out | completed |
 | 0006 | [Merge](rfc/completed/0006-merge-pdf.md) | Implemented | completed |
 | 0007 | [Split](rfc/completed/0007-split-pdf.md) | Implemented | completed |
-| 0008 | [Compress](rfc/0008-compress-pdf.md) | Implemented P1 | active |
+| 0008 | [Compress](rfc/0008-compress-pdf.md) | Approved P1 | active |
 | 0009 | [Rotate](rfc/completed/0009-rotate-pdf.md) | Implemented | completed |
 | 0010 | [Organize](rfc/completed/0010-organize-pdf.md) | Implemented | completed |
 | 0011 | [Crop](rfc/completed/0011-crop-pdf.md) | Implemented | completed |
