@@ -1,0 +1,50 @@
+name: Release
+
+# RFC 0062: pushing a v* tag publishes the three public packages.
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup toolchain
+        uses: ./.github/actions/setup-ci
+
+      - name: Require tag to match package version
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./packages/engine/package.json').version")"
+          if [ "v${version}" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+          if find .changeset -name '*.md' ! -name 'README.md' | grep -q .; then
+            echo "::error::Unconsumed changesets. Run 'pnpm changeset version' before tagging."
+            exit 1
+          fi
+
+      - name: Build, validate and Vite publish sanity
+        run: |
+          pnpm build
+          pnpm validate
+          pnpm check:vite-sanity
+
+      - name: Install npm CLI for trusted publishing
+        run: npm install -g npm@11
+
+      - name: Publish
+        run: pnpm -r publish --access public --no-git-checks

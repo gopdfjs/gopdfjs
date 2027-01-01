@@ -6,7 +6,13 @@ import { EmptyState } from "./LogPanel";
 import { MultiFileDropzone } from "./MultiFileDropzone";
 import { PdfComparePreview } from "./PdfComparePreview";
 import { PdfEmbedPreview } from "./PdfEmbedPreview";
-import { DEMO_PASSWORD_DEFAULT, IMAGE_ACCEPT, type ToolDemoActions, type ToolDemoState } from "../hooks/useToolDemo";
+import {
+  DEMO_OCR_LANG_DEFAULT,
+  DEMO_PASSWORD_DEFAULT,
+  IMAGE_ACCEPT,
+  type ToolDemoActions,
+  type ToolDemoState,
+} from "../hooks/useToolDemo";
 
 type ToolDemoPanelProps = ToolDef & ToolDemoState & ToolDemoActions;
 
@@ -191,6 +197,31 @@ function InputSection(props: ToolDemoPanelProps) {
         </div>
       );
 
+    case "ocr":
+      return (
+        <div className="stack">
+          <div>
+            <span className="field-label">Input PDF</span>
+            <FileDropzone
+              fileName={props.fileName}
+              hint="Upload a PDF fixture to recognize text via OCR"
+              onPick={(f) => void props.onPickPdf(f)}
+            />
+          </div>
+          <label className="stack gap-sm">
+            <span className="field-label">Language (default {DEMO_OCR_LANG_DEFAULT})</span>
+            <input
+              type="text"
+              className="text-input"
+              value={props.ocrLang}
+              onChange={(e) => props.onOcrLangChange(e.target.value)}
+              autoComplete="off"
+              data-testid="tool-ocr-lang"
+            />
+          </label>
+        </div>
+      );
+
     case "html-to-pdf":
     case "markdown-to-html":
       return (
@@ -227,6 +258,8 @@ function inputHint(demoKind: ToolDemoPanelProps["demoKind"]): string {
       return "PDF in → embedded image blobs.";
     case "pdf-to-text":
       return "PDF in → plain text extraction.";
+    case "ocr":
+      return "PDF in → OCR text recognition via engine.ocr().";
     case "json-export":
       return "PDF in → structured JSON for inspection.";
     case "blob-export":

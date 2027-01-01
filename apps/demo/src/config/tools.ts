@@ -177,6 +177,14 @@ const META: Record<
     e2eRunLabel: "Run pdf-to-text",
     e2eTimeoutMs: 180_000,
   },
+  ocr: {
+    label: "OCR PDF",
+    rfc: "RFC 0020",
+    description: "engine.ocr",
+    engineMethod: "ocr",
+    e2eRunLabel: "Run ocr",
+    e2eTimeoutMs: 180_000,
+  },
   "extract-images": {
     label: "Extract images",
     rfc: "RFC 0035",

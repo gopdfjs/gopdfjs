@@ -17,7 +17,7 @@ NOT START  0023–0027 0029–0034 0036–0039 0043–0045 0049–0054 0056 0059
 PARTIAL    0055 ZIP→PDF `engine.zipToPdf` (Office out of scope; no demo route)
 PARTIAL    0040–0041 plugin-struct + engine (product UI in ilovepdf)
 DEFERRED   0046–0048 AI
-E2E        all-tools matrix ✅ (except OCR — no demo route)
+E2E        all-tools matrix ✅ (includes OCR)
 VITEST GAP organize · crop · sign · page-numbers · header-footer
 PUBLISH    docs/PUBLISHING.md checklist
 ```
@@ -34,6 +34,10 @@ PUBLISH    docs/PUBLISHING.md checklist
 **Never** count `gopdf-cli` subcommands as OSS partial/DONE.
 
 ---
+
+## Active
+
+- [ ] Implement RFC 0062: GitHub Actions CI and tag-triggered npm release (RFC 0062)
 
 ## Done
 
@@ -59,12 +63,12 @@ PUBLISH    docs/PUBLISHING.md checklist
 - [ ] **`dist/` + `publishConfig`** — **only** `@gopdfjs/engine` · `adapter-browser` · `adapter-node`
 - [ ] **`plugin-*` stay `private: true`** — monorepo internal; engine bundles for npm (RFC 0058)
 - [ ] **Vite/webpack WASM bundler docs** in `docs/PUBLISHING.md`
-- [ ] **CHANGELOG** + version bump strategy
+- [x] **CHANGELOG** + version bump strategy — three public packages are fixed together; rules and entry format in `docs/PUBLISHING.md`
 
 ## In progress — P1 verification (OSS)
 
 - [ ] Plugin Vitest: organize · crop · sign · page-numbers · header-footer
-- [ ] OCR demo route + e2e (RFC 0020)
+- [x] OCR demo route + e2e (RFC 0020)
 - [ ] Node adapter coverage (TASK_TRACKING P1 — was 0058 §3.4)
 - [ ] `pnpm test:e2e` green in CI
 

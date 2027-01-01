@@ -1,5 +1,14 @@
 # @gopdfjs/adapter-node
 
+## 0.1.1
+
+### Patch Changes
+
+- dba3636: Add `repository` metadata so npm trusted publishing can attach provenance.
+- Updated dependencies [dba3636]
+- Updated dependencies [78119e7]
+  - @gopdfjs/engine@0.1.1
+
 ## 0.2.0
 
 ### Minor Changes
