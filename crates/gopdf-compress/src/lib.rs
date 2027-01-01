@@ -1,5 +1,49 @@
 use flate2::{write::ZlibEncoder, Compression};
 use std::io::Write;
+use gopdf_pdf::{Document, Object, ObjectRef, StreamData, XrefEntry};
+
+/// Compress a PDF and optionally re-encode supported JPEG image XObjects.
+/// Quality must be an integer in 1..=100; `None` retains phase 1 byte-scan behavior.
+pub fn compress_pdf_with_quality<F: FnMut(f32)>(
+    bytes: &[u8], level: &str, quality: Option<u8>, on_progress: F,
+) -> Result<Vec<u8>, String> {
+    if let Some(q) = quality {
+        if !(1..=100).contains(&q) { return Err("quality must be between 1 and 100".into()); }
+        let mut doc = Document::parse(bytes).map_err(|e| format!("PDF parse error: {e}"))?;
+        let refs: Vec<_> = doc.xref_entries().iter().filter_map(|(&n, entry)| match entry {
+            XrefEntry::InUse { generation, .. } => Some(ObjectRef::new(n, *generation)),
+            XrefEntry::Free { .. } => None,
+        }).collect();
+        for reference in refs {
+            let obj = match doc.object(reference) { Ok(o) => o.clone(), Err(_) => continue };
+            let Object::Stream(mut stream) = obj else { continue };
+            if stream.dict.get(b"Subtype".as_slice()) != Some(&Object::Name(b"Image".to_vec()))
+                || stream.dict.contains_key(b"SMask".as_slice())
+                || stream.dict.contains_key(b"Mask".as_slice())
+                || stream.dict.get(b"Filter".as_slice()) != Some(&Object::Name(b"DCTDecode".to_vec()))
+                || stream.dict.get(b"BitsPerComponent".as_slice()).and_then(Object::as_i64) != Some(8)
+                || !matches!(stream.dict.get(b"ColorSpace".as_slice()), Some(Object::Name(n)) if n == b"DeviceRGB" || n == b"DeviceGray") { continue; }
+            let Some(data) = stream.bytes(doc.bytes()).map(|b| b.to_vec()) else { continue };
+            let Ok(image) = image::load_from_memory_with_format(&data, image::ImageFormat::Jpeg) else { continue };
+            let width = stream.dict.get(b"Width".as_slice()).and_then(Object::as_i64).unwrap_or(0).max(0) as u32;
+            let height = stream.dict.get(b"Height".as_slice()).and_then(Object::as_i64).unwrap_or(0).max(0) as u32;
+            if width == 0 || height == 0 { continue; }
+            let scale = f64::from(quality.unwrap_or(80)) / 100.0;
+            let resized = image.resize(((f64::from(width) * scale).round() as u32).max(1), ((f64::from(height) * scale).round() as u32).max(1), image::imageops::FilterType::Lanczos3);
+            let mut encoded = std::io::Cursor::new(Vec::new());
+            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut encoded, quality.unwrap_or(80)).encode_image(&resized).map_err(|e| format!("JPEG encode error: {e}"))?;
+            let data = encoded.into_inner();
+            stream.dict.insert(b"Width".to_vec(), Object::Integer(i64::from(resized.width())));
+            stream.dict.insert(b"Height".to_vec(), Object::Integer(i64::from(resized.height())));
+            stream.dict.insert(b"Length".to_vec(), Object::Integer(data.len() as i64));
+            stream.data = StreamData::Owned(data);
+            doc.set_object(reference, Object::Stream(stream)).map_err(|e| format!("PDF update error: {e}"))?;
+        }
+        let updated = if doc.has_edits() { doc.write_incremental().map_err(|e| format!("PDF write error: {e}"))? } else { bytes.to_vec() };
+        return compress_pdf(&updated, level, on_progress);
+    }
+    compress_pdf(bytes, level, on_progress)
+}
 
 /// Compression preset → flate2 level mapping.
 fn compression_level(level: &str) -> Compression {

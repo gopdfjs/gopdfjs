@@ -6,3 +6,5 @@ description = "PDF FlateDecode stream recompression (RFC 0008 Phase 1)"
 
 [dependencies]
 flate2.workspace = true
+image.workspace = true
+gopdf-pdf.workspace = true

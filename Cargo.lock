@@ -111,6 +111,8 @@ name = "gopdf-compress"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "gopdf-pdf",
+ "image",
 ]
 
 [[package]]
