@@ -1,7 +1,7 @@
 
 # RFC 0061 - Understand PDF
 
-- **Status**: Implemented (product — L3); Planned (L1 `analyze_pdf` per [RFC 0059](0059-pdf-object-layer.md))
+- **Status**: Implemented (product — L3); Planned (L1 `analyze_pdf` per [RFC 0059](completed/0059-pdf-object-layer.md))
 - **Author**: Antigravity
 - **Date**: 2026-03-22
 
