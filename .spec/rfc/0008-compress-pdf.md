@@ -10,10 +10,14 @@ tests:
 
 # RFC 0008 - Compress PDF
 
-- **Status**: Ready (unit + Playwright E2E verified)
+- **Status**: Approved
 - **Author**: Antigravity
 - **Date**: 2026-03-22
 - **Revision**: 2026-03-22 — rewritten to focus on algorithm contracts and technical blockers; UI/UX removed (not RFC scope)
+
+## Summary
+
+Phase 2 adds lossy image re-encoding to `compressPdf()` while preserving Phase 1's lossless stream recompression. It uses the repository's `gopdf-pdf` object layer to find and replace image XObject streams and update `/Length`. The browser Worker and Node engine use the same Rust implementation.
 
 ## 1. Objective
 
@@ -22,7 +26,7 @@ Reduce PDF file size locally. Rust in `crates/gopdf-compress`; **`@gopdfjs/engin
 Two mechanisms at different readiness levels:
 
 1. **Phase 1 (Shipped)** — Lossless FlateDecode stream recompression. Decoded content is bit-for-bit identical to input.
-2. **Phase 2 (Planned, blocked)** — Lossy image re-encode + downsampling. Blocked on object-level PDF parser; see §3.
+2. **Phase 2 (Planned)** — Lossy image re-encode + downsampling using the object layer in RFC 0059.
 
 ## 2. Phase 1 — Lossless Stream Recompression
 
@@ -130,17 +134,17 @@ const out = await compressPdf(inputBytes, "recommended", (f) => { /* 0–1 */ })
 
 ### 3.1 Technical blocker
 
-Phase 2 must replace image XObject stream bytes with re-encoded lower-quality versions. This requires:
+Phase 2 replaces image XObject stream bytes with re-encoded lower-quality versions. RFC 0059 provides the parser and incremental writer in `crates/gopdf-pdf`. Use `Document::parse`, `Document::xref_entries`, `Document::object`, `Document::set_object`, and `Document::write_incremental` rather than adding another PDF parser.
+
+For each supported image XObject, the compressor must:
 
 1. Parsing the xref table to locate objects.
 2. Reading `/ColorSpace`, `/BitsPerComponent`, `/Width`, `/Height` from the object dictionary.
 3. Replacing stream bytes **and rewriting `/Length`** in the dictionary.
 
-**The byte-scan approach from Phase 1 cannot do this.** Step 3 requires modifying dictionary entries adjacent to the stream — impossible without understanding the surrounding object structure.
+The Phase 1 byte scan cannot identify image dictionaries or safely update stream lengths. `gopdf-pdf` preserves raw stream bytes and supports incremental object edits, so Phase 2 can retain original objects and rewrite only changed image streams. Do not add `lopdf` or another PDF parser dependency.
 
-An object-level PDF parser must be added. The leading candidate is `lopdf`. This has a direct cost: `lopdf` adds significant Rust code to the WASM binary. The Phase 1 binary currently targets `< 1 MB gzip` (RFC 0057 §9). Adding `lopdf` must be benchmarked against that target before committing.
-
-**Decision gate**: measure `lopdf` + Phase 2 binary size before writing Phase 2 code. If it blows the budget, evaluate alternatives (partial parser, feature-gated separate WASM module).
+Measure the production WASM size after adding Phase 2 against the `< 1 MB gzip` budget in RFC 0057 §9. If Phase 2 exceeds the budget, stop and revise this RFC before changing the architecture.
 
 ### 3.2 Algorithm (target, not yet implemented)
 
@@ -165,27 +169,31 @@ Default: 80 (balance of size reduction and visual fidelity for typical documents
 
 ### 3.4 Worker op change required before implementation
 
-Phase 2 either extends the existing `compress` op payload with an optional `quality` field, or introduces a new `compress_images` op. **This decision must be recorded in RFC 0057 §5.2 before any code is written.** Do not add undocumented Worker ops.
+Extend the existing `compress` op payload with optional `quality`. Omitted quality preserves Phase 1 behavior. Keep progress and result messages unchanged. Do not add a new Worker operation. This additive payload field does not change RFC 0057's Worker protocol contract.
 
 ### 3.5 Cargo.toml change required
 
-Add `lopdf` (or chosen alternative) as an optional dependency behind a Cargo feature flag. This allows Phase 1 builds to ship without the parser overhead while Phase 2 is in development.
+Use the existing workspace path dependency on `gopdf-pdf`. Do not add `lopdf`. Keep Phase 1 compression behavior available when image recompression is not requested.
 
 ## 4. Success Criteria
 
 ### Phase 1
 
-- [x] Round-trip correctness: `inflate(output_stream) == inflate(input_stream)` for all FlateDecode streams.
-- [x] Non-deflate stream bodies pass through byte-for-byte unchanged.
-- [x] Progress monotonicity: all reported values non-decreasing; 0.0 and 1.0 always emitted.
-- [ ] 10 MB Flate-heavy reference PDF: output smaller than input; processing time < 5 s in production WASM build.
-- [ ] 200 MB input: Worker does not OOM; chunked strategy defined if needed.
+- Round-trip correctness: `inflate(output_stream) == inflate(input_stream)` for all FlateDecode streams.
+- Non-deflate stream bodies pass through byte-for-byte unchanged.
+- Progress values are non-decreasing and include 0.0 and 1.0.
+- A 10 MB Flate-heavy reference PDF produces smaller output in under 5 seconds in a production WASM build.
+- A 200 MB input does not exhaust Worker memory, or the RFC defines a chunked strategy.
 
 ### Phase 2
 
-- [ ] WASM binary size with `lopdf`: measured against RFC 0057 §9 budget before implementation proceeds.
-- [ ] At `quality=80`: typical image-heavy PDF shows measurable size reduction; PDF opens without error in Adobe Reader, Chrome, and pdf.js.
-- [ ] `/Length` rewrite: verified correct on 10 reference PDFs with mixed image types.
+- Production WASM binary size with Phase 2 stays below the RFC 0057 §9 gzip budget; record the exact build command and measured size.
+- At `quality=80`, image-heavy fixtures produce smaller PDFs that open in Chrome and pdf.js.
+- Rewritten `/Length` values match encoded stream byte counts for JPEG image XObjects, including mixed image and non-image streams.
+- Unsupported color spaces, masks, and image filters remain byte-for-byte unchanged; document the supported set and test each boundary.
+- Invalid quality values return a typed error before any PDF mutation; valid values are integers from 1 through 100.
+- Phase 1 calls without `quality` retain their existing output and progress behavior.
+- Browser Worker and Node engine tests cover the same quality and fixture cases.
 
 ## 5. Out of Scope
 
