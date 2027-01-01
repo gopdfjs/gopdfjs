@@ -416,11 +416,11 @@ Moved to [`docs/PUBLISHING.md`](../../docs/PUBLISHING.md) · [TASK_TRACKING.md](
 
 ### 4.3 PDF Object Layer
 
-Implementation → **[RFC 0059](../0059-pdf-object-layer.md)**. Does not block current adapter publish model.
+Implementation → **[RFC 0059](0059-pdf-object-layer.md)**. Does not block current adapter publish model.
 
 ## 5. PDF Object Layer（moved）
 
-Spec and milestones → **[RFC 0059](../0059-pdf-object-layer.md)** (split on charter close).
+Spec and milestones → **[RFC 0059](0059-pdf-object-layer.md)** (split on charter close).
 
 ## 6. Non-goals
 

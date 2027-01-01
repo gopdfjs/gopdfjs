@@ -314,7 +314,7 @@ pnpm test:e2e
 - [x] `createEngine` 为唯一 WASM 工具消费路径（engine 建 runtime，不 load pkg）
 - [x] Facade byte ownership 测试
 
-Verification still open (Node ports · e2e · perf · Object Layer) → [TASK_TRACKING.md](../TASK_TRACKING.md) · [RFC 0059](../0059-pdf-object-layer.md).
+Verification still open (Node ports · e2e · perf · Object Layer) → [TASK_TRACKING.md](../TASK_TRACKING.md) · [RFC 0059](0059-pdf-object-layer.md).
 
 ## 10. Related
 

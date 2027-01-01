@@ -74,7 +74,7 @@ PUBLISH    docs/PUBLISHING.md checklist
 
 ## To do — P2 (WASM depth)
 
-- [ ] PDF Object Layer ([RFC 0059](rfc/0059-pdf-object-layer.md))
+- [x] PDF Object Layer ([RFC 0059](rfc/completed/0059-pdf-object-layer.md))
 - [ ] 0008 P2 image re-encode
 - [ ] 0028 / 0042 full WASM (not stub)
 - [ ] 0019 L1 · 0061 L1

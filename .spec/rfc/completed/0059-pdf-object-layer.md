@@ -1,9 +1,9 @@
 # RFC 0059 - PDF Object Layer
 
-- **Status:** Approved
+- **Status:** Implemented
 - **Author**: GoPDF maintainers
 - **Date**: 2027-01-01
-- **Split from**: [RFC 0058](completed/0058-engine-plugin-charter.md) §5
+- **Split from**: [RFC 0058](0058-engine-plugin-charter.md) §5
 
 ## Summary
 
@@ -85,7 +85,7 @@ No new dependency. Downstream RFCs remain blocked until this RFC is implemented.
 
 ## Related
 
-- [RFC 0058](completed/0058-engine-plugin-charter.md) — engine/plugin boundary
-- [RFC 0057](completed/0057-rust-wasm-engine-architecture.md) — WASM architecture and size budget
-- [RFC 0008](0008-compress-pdf.md), [RFC 0028](0028-grayscale-pdf.md), [RFC 0042](0042-web-optimize.md), [RFC 0061](0061-understand-pdf.md) — downstream consumers
-- [TASK_TRACKING.md](../TASK_TRACKING.md) — implementation tracking
+- [RFC 0058](0058-engine-plugin-charter.md) — engine/plugin boundary
+- [RFC 0057](0057-rust-wasm-engine-architecture.md) — WASM architecture and size budget
+- [RFC 0008](../0008-compress-pdf.md), [RFC 0028](../0028-grayscale-pdf.md), [RFC 0042](../0042-web-optimize.md), [RFC 0061](../0061-understand-pdf.md) — downstream consumers
+- [TASK_TRACKING.md](../../TASK_TRACKING.md) — implementation tracking
