@@ -1,0 +1,7 @@
+[package]
+name = "gopdf-pdf"
+version.workspace = true
+edition.workspace = true
+description = "PDF object layer: classic xref parser and lazy indirect-object lookup (RFC 0059)"
+
+[dependencies]
