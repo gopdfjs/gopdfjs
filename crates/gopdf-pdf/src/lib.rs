@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 pub use error::{PdfError, UnsupportedFeature};
 pub use object::{Dictionary, Object, ObjectRef, RawObject, Stream, StreamData};
 use object::{IndirectParseStep, ParsedObject};
-use writer::{EditedObject, TrailerMetadata};
+use writer::{CompactMetadata, EditedObject, TrailerMetadata};
 pub use xref::{PdfHeader, Trailer, XrefEntry, XrefRevision};
 
 /// Indexed PDF document backed by an immutable byte buffer.
@@ -233,6 +233,40 @@ impl Document {
             id: self.id(),
         };
         writer::write_incremental(&self.bytes, &self.edits, &meta)
+    }
+
+    /// Serialize every in-use object as a single fresh revision: one xref table, one
+    /// trailer, no `/Prev` chain, free objects dropped.
+    ///
+    /// Unlike [`Document::write_incremental`], the original bytes are not kept as an exact
+    /// prefix, so edits that shrink an object can shrink the whole output. Every in-use
+    /// object is resolved (triggering lazy parsing for any object not yet cached or edited),
+    /// so malformed unrelated objects that [`Document::write_incremental`] would never touch
+    /// can surface a [`PdfError`] here.
+    pub fn write_compact(&mut self) -> Result<Vec<u8>, PdfError> {
+        let live: Vec<(u32, u16)> = self
+            .xref
+            .iter()
+            .filter_map(|(&obj_num, entry)| match *entry {
+                XrefEntry::InUse { generation, .. } => Some((obj_num, generation)),
+                XrefEntry::Free { .. } => None,
+            })
+            .collect();
+
+        let mut objects = BTreeMap::new();
+        for &(obj_num, gen_num) in &live {
+            let reference = ObjectRef::new(obj_num, gen_num);
+            let value = self.object(reference)?.clone();
+            objects.insert(obj_num, value);
+        }
+
+        let meta = CompactMetadata {
+            header: self.header,
+            root: self.root(),
+            info: self.info(),
+            id: self.id(),
+        };
+        writer::write_compact(&self.bytes, &live, &objects, &meta)
     }
 
     /// Return the raw (undecoded) payload bytes for `stream` backed by this document.

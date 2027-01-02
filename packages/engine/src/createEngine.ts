@@ -72,10 +72,15 @@ export function createEngine(adapter: GopdfAdapter): Gopdf {
       bytes: Uint8Array,
       level: CompressionLevel,
       onProgress?: (fraction: number) => void,
+      quality?: number,
     ) =>
-      shrinkCompress(ownPdfBytes(bytes), runtime, mapCompressionLevel(level), (percent) =>
-        onProgress?.(percent / 100),
-      ),
+      // `quality` (RFC 0008 phase 2) only exists in the Rust/WASM path — `@gopdfjs/plugin-shrink`
+      // is a separate JS (pdf-lib + pdf.js canvas) implementation with no `quality` parameter.
+      quality === undefined
+        ? shrinkCompress(ownPdfBytes(bytes), runtime, mapCompressionLevel(level), (percent) =>
+            onProgress?.(percent / 100),
+          )
+        : wasm.compressPdf(ownPdfBytes(bytes), level, onProgress, quality),
 
     grayscalePdf: (
       bytes: Uint8Array,

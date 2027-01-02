@@ -94,7 +94,12 @@ pub fn compress_pdf_with_quality<F: FnMut(f32)>(
                 .map_err(|e| format!("PDF update error: {e}"))?;
         }
         let updated = if doc.has_edits() {
-            doc.write_incremental()
+            // `write_compact()`, not `write_incremental()`: incremental updates keep the
+            // original bytes as an exact prefix and only append, so a shrunk image stream
+            // can never shrink the whole file. A fresh single-revision write lets the
+            // re-encoded (smaller) image streams shrink total output size, which is what
+            // RFC 0008 §4's "image-heavy fixtures produce smaller PDFs" criterion needs.
+            doc.write_compact()
                 .map_err(|e| format!("PDF write error: {e}"))?
         } else {
             bytes.to_vec()
@@ -499,6 +504,13 @@ mod tests {
         let pdf = pdf_with_image(jpeg_image_dict(), &jpeg);
 
         let out = compress_pdf_with_quality(&pdf, "recommended", Some(80), |_| {}).unwrap();
+
+        assert!(
+            out.len() < pdf.len(),
+            "quality 80 output ({} bytes) should be smaller than the quality 100 input ({} bytes)",
+            out.len(),
+            pdf.len()
+        );
 
         let reencoded = resolved_stream_bytes(4, &out);
         assert!(
