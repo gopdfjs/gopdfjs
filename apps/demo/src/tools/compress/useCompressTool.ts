@@ -19,6 +19,7 @@ export { formatCompressionSavedLabel };
 export type CompressToolState = {
   fileName: string | null;
   level: CompressionLevel;
+  quality: string;
   busy: boolean;
   progress: number;
   error: string | null;
@@ -31,6 +32,7 @@ export type CompressToolState = {
 export type CompressToolActions = {
   onPickFile: (file: File | null) => Promise<void>;
   onLevelChange: (level: CompressionLevel) => void;
+  onQualityChange: (quality: string) => void;
   onCompress: () => Promise<void>;
   onDownload: () => void;
 };
@@ -39,6 +41,7 @@ export function useCompressTool(): CompressToolState & CompressToolActions {
   const [fileName, setFileName] = useState<string | null>(null);
   const [inputBytes, setInputBytes] = useState<Uint8Array | null>(null);
   const [level, setLevel] = useState<CompressionLevel>("recommended");
+  const [quality, setQuality] = useState("");
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -98,9 +101,15 @@ export function useCompressTool(): CompressToolState & CompressToolActions {
     setProgress(0);
     try {
       const engine = await getBrowserEngine();
-      const output = await engine.compressPdf(inputBytes, level, (fraction) => {
-        setProgress(Math.round(fraction * 100));
-      });
+      const parsedQuality = quality.trim() === "" ? undefined : Number(quality);
+      const output = await engine.compressPdf(
+        inputBytes,
+        level,
+        (fraction) => {
+          setProgress(Math.round(fraction * 100));
+        },
+        parsedQuality,
+      );
       setOutputBytes(output);
       setStats(buildCompressionStats(inputBytes.byteLength, output.byteLength));
       replaceAfterPreview(output);
@@ -110,7 +119,7 @@ export function useCompressTool(): CompressToolState & CompressToolActions {
     } finally {
       setBusy(false);
     }
-  }, [inputBytes, level, replaceAfterPreview]);
+  }, [inputBytes, level, quality, replaceAfterPreview]);
 
   const onDownload = useCallback(() => {
     if (!outputBytes) {
@@ -122,6 +131,7 @@ export function useCompressTool(): CompressToolState & CompressToolActions {
   return {
     fileName,
     level,
+    quality,
     busy,
     progress,
     error,
@@ -131,6 +141,7 @@ export function useCompressTool(): CompressToolState & CompressToolActions {
     canCompress: inputBytes != null && !busy,
     onPickFile,
     onLevelChange: setLevel,
+    onQualityChange: setQuality,
     onCompress,
     onDownload,
   };

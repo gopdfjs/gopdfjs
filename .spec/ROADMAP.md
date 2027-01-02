@@ -108,7 +108,7 @@ Ship **`@gopdfjs/engine`** + **`adapter-browser`** + **`adapter-node`** to npm. 
 
 | ID | Tool | Verdict | Consumer (ilovepdf) | WASM L1 | Monorepo | Tests | Notes |
 |----|------|---------|---------------------|---------|----------|-------|-------|
-| 0008 | Compress | **PARTIAL** | live | **P1 DONE** `compress_pdf` | `@gopdfjs/engine` + demo | ✅ E2E + `cargo test` | **P2 NOT STARTED** (image re-encode; needs object parser) |
+| 0008 | Compress | **PARTIAL** | live | **P1+P2 DONE** `compress_pdf` / `compress_pdf_with_quality` | `@gopdfjs/engine` + demo | ✅ E2E + `cargo test` | P2 image re-encode done via `gopdf-pdf` object layer; OSS gate only, not `gopdf-cli` |
 
 ### Active — WASM coded but RFC still Proposed (drift)
 

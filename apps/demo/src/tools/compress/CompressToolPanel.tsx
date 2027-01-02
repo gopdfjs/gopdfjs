@@ -12,6 +12,7 @@ import {
 type CompressToolPanelProps = {
   fileName: string | null;
   level: CompressionLevel;
+  quality: string;
   busy: boolean;
   progress: number;
   error: string | null;
@@ -21,6 +22,7 @@ type CompressToolPanelProps = {
   canCompress: boolean;
   onPickFile: (file: File | null) => void;
   onLevelChange: (level: CompressionLevel) => void;
+  onQualityChange: (quality: string) => void;
   onCompress: () => void;
   onDownload: () => void;
 };
@@ -28,6 +30,7 @@ type CompressToolPanelProps = {
 export function CompressToolPanel({
   fileName,
   level,
+  quality,
   busy,
   progress,
   error,
@@ -37,6 +40,7 @@ export function CompressToolPanel({
   canCompress,
   onPickFile,
   onLevelChange,
+  onQualityChange,
   onCompress,
   onDownload,
 }: CompressToolPanelProps) {
@@ -83,6 +87,20 @@ export function CompressToolPanel({
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div>
+              <span className="field-label">Image quality (optional, RFC 0008 phase 2)</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                step={1}
+                placeholder="Phase 1 (lossless) when empty"
+                data-testid="compress-quality-input"
+                value={quality}
+                onChange={(e) => onQualityChange(e.target.value)}
+              />
             </div>
 
             <div>
