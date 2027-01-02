@@ -2,7 +2,9 @@
 name = "gopdf-compress"
 version.workspace = true
 edition.workspace = true
-description = "PDF FlateDecode stream recompression (RFC 0008 Phase 1)"
+description = "PDF FlateDecode stream recompression (Phase 1) and image re-encode (Phase 2), RFC 0008"
 
 [dependencies]
 flate2.workspace = true
+image.workspace = true
+gopdf-pdf.workspace = true

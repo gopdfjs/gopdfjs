@@ -9,10 +9,16 @@ export type ImageFormat = "jpeg" | "png";
  * Implementations may wrap sync WASM; callers always await.
  */
 export interface GopdfEngine {
+  /**
+   * `quality` (1–100, RFC 0008 Phase 2): re-encodes supported JPEG image
+   * XObjects before Phase 1's lossless stream recompression runs. Omitted
+   * (or `undefined`) preserves exact Phase 1-only behavior.
+   */
   compressPdf(
     bytes: Uint8Array,
     level: CompressionLevel,
     onProgress?: (fraction: number) => void,
+    quality?: number,
   ): Promise<Uint8Array>;
 
   encodeImages(

@@ -135,6 +135,93 @@ pub(crate) fn write_incremental_with_base_offset(
     Ok(out)
 }
 
+/// Metadata needed to emit a compact trailer dictionary (no `/Prev` chain).
+pub(crate) struct CompactMetadata<'a> {
+    pub header: crate::xref::PdfHeader,
+    pub root: Option<ObjectRef>,
+    pub info: Option<ObjectRef>,
+    pub id: Option<&'a [Vec<u8>; 2]>,
+}
+
+/// Serialize every live object as a single fresh revision: one xref table, one trailer,
+/// no `/Prev` chain. Unlike [`write_incremental`], the original bytes are not preserved as a
+/// prefix, so a shrunk object can shrink the whole output.
+///
+/// `objects` must contain the current value (edited or original) for every object number
+/// present in `live`, each paired with the generation to emit.
+pub(crate) fn write_compact(
+    source: &[u8],
+    live: &[(u32, u16)],
+    objects: &BTreeMap<u32, Object>,
+    meta: &CompactMetadata<'_>,
+) -> Result<Vec<u8>, PdfError> {
+    let mut out = Vec::with_capacity(source.len());
+    write!(
+        out,
+        "%PDF-{}.{}\n%\u{e2}\u{e3}\u{cf}\u{d3}\n",
+        meta.header.major, meta.header.minor
+    )
+    .expect("writing to Vec cannot fail");
+
+    let mut written_entries: Vec<(u32, u64, u16)> = Vec::with_capacity(live.len());
+    for &(obj_num, gen_num) in live {
+        let value = objects
+            .get(&obj_num)
+            .ok_or_else(|| PdfError::Serialization(format!("missing resolved object {obj_num}")))?;
+        let offset = checked_offset(0, out.len())?;
+        write!(out, "{obj_num} {gen_num} obj\n").expect("writing to Vec cannot fail");
+        write_indirect_value(&mut out, source, value)?;
+        out.extend_from_slice(b"\nendobj\n");
+        written_entries.push((obj_num, offset, gen_num));
+    }
+
+    let xref_offset = checked_offset(0, out.len())?;
+    out.extend_from_slice(b"xref\n");
+    out.extend_from_slice(b"0 1\n0000000000 65535 f \n");
+
+    let mut run_start = 0;
+    while run_start < written_entries.len() {
+        let first_obj = written_entries[run_start].0;
+        let mut run_end = run_start + 1;
+        while run_end < written_entries.len()
+            && written_entries[run_end].0 == written_entries[run_end - 1].0 + 1
+        {
+            run_end += 1;
+        }
+        let slice = &written_entries[run_start..run_end];
+        writeln!(out, "{first_obj} {}", slice.len()).expect("writing to Vec cannot fail");
+        for &(_, offset, gen_num) in slice {
+            writeln!(out, "{offset:010} {gen_num:05} n ").expect("writing to Vec cannot fail");
+        }
+        run_start = run_end;
+    }
+
+    let max_obj = written_entries.last().map(|&(n, _, _)| n).unwrap_or(0);
+    let size = max_obj
+        .checked_add(1)
+        .ok_or_else(|| PdfError::Serialization("object number overflows trailer /Size".into()))?;
+
+    write!(out, "trailer\n<< /Size {size}").expect("writing to Vec cannot fail");
+    if let Some(root) = meta.root {
+        write!(out, " /Root {} {} R", root.obj_num, root.gen_num)
+            .expect("writing to Vec cannot fail");
+    }
+    if let Some(info) = meta.info {
+        write!(out, " /Info {} {} R", info.obj_num, info.gen_num)
+            .expect("writing to Vec cannot fail");
+    }
+    if let Some([id1, id2]) = meta.id {
+        out.extend_from_slice(b" /ID [");
+        write_hex_string(&mut out, id1);
+        out.push(b' ');
+        write_hex_string(&mut out, id2);
+        out.push(b']');
+    }
+    writeln!(out, " >>\nstartxref\n{xref_offset}\n%%EOF").expect("writing to Vec cannot fail");
+
+    Ok(out)
+}
+
 fn checked_offset(base_offset: u64, buf_len: usize) -> Result<u64, PdfError> {
     let len_u64 = u64::try_from(buf_len)
         .map_err(|_| PdfError::Serialization("output buffer length overflows u64".into()))?;

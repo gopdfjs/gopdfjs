@@ -140,6 +140,7 @@ export interface Gopdf {
     bytes: Uint8Array,
     level: CompressionLevel,
     onProgress?: (fraction: number) => void,
+    quality?: number,
   ): Promise<Uint8Array>;
 
   linearizePdf(bytes: Uint8Array): Promise<Uint8Array>;
