@@ -13,6 +13,7 @@ export interface GopdfEngine {
     bytes: Uint8Array,
     level: CompressionLevel,
     onProgress?: (fraction: number) => void,
+    quality?: number,
   ): Promise<Uint8Array>;
 
   encodeImages(
