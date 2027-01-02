@@ -4,11 +4,9 @@ import { assertPdfBytesReadable } from "@gopdfjs/adapter/bytes";
 import { createNodeAdapter } from "../index";
 
 /**
- * Extract the *current* `/DCTDecode` image XObject's raw stream bytes from a
- * PDF. `compress_pdf_with_quality` rewrites the image via an incremental
- * update, which appends a new revision of the object after the original
- * bytes rather than replacing them in place — so the last `/DCTDecode`
- * dictionary in the file is the live one; the first is the stale original.
+ * Extract the `/DCTDecode` image XObject's raw stream bytes from a PDF.
+ * `compress_pdf_with_quality` writes a single compact revision, so there is
+ * exactly one `/DCTDecode` dictionary in the output.
  */
 function extractJpegStream(pdfBytes: Uint8Array): Uint8Array {
   const text = Buffer.from(pdfBytes).toString("latin1");
@@ -97,17 +95,8 @@ function pdfWithJpegImage(jpeg: Uint8Array, width: number, height: number): Uint
 
 describe("GopdfEngine.compressPdf — RFC 0008 phase 2 `quality` (Node/WASM)", () => {
   it(
-    "quality=80 shrinks the re-encoded image XObject and the PDF stays decodable",
+    "quality=80 shrinks the whole PDF and pdf.js opens the result",
     async () => {
-      // `compress_pdf_with_quality` rewrites the image via an incremental
-      // PDF update, which always keeps the original bytes as an exact
-      // prefix and appends a new revision — so the *whole file* cannot
-      // shrink for a single-edit fixture like this one (the Rust unit
-      // tests hit the same constraint; see
-      // `quality_80_shrinks_jpeg_and_stays_decodable` in
-      // crates/gopdf-compress/src/lib.rs). The size-reduction guarantee
-      // that matters for real (multi-image) PDFs is that the re-encoded
-      // image stream itself is smaller than its quality-100 source.
       const adapter = await createNodeAdapter();
       const jpeg = await createNoiseJpeg(256, 256);
       const pdfBytes = pdfWithJpegImage(jpeg, 256, 256);
@@ -120,6 +109,10 @@ describe("GopdfEngine.compressPdf — RFC 0008 phase 2 `quality` (Node/WASM)", (
       );
       assertPdfBytesReadable(pdfBytes);
       expect(compressed.byteLength).toBeGreaterThan(0);
+      // `write_compact()` writes a single fresh revision rather than appending an
+      // incremental update, so the whole file — not just the re-encoded stream —
+      // shrinks for this single-image fixture.
+      expect(compressed.byteLength).toBeLessThan(pdfBytes.byteLength);
 
       // The re-encoded image XObject must still decode as JPEG — this is
       // what lets Chrome / pdf.js open the resulting PDF without error.
@@ -128,6 +121,11 @@ describe("GopdfEngine.compressPdf — RFC 0008 phase 2 `quality` (Node/WASM)", (
       const decoded = await loadImage(Buffer.from(reencodedJpeg));
       expect(decoded.width).toBeGreaterThan(0);
       expect(decoded.height).toBeGreaterThan(0);
+
+      // pdf.js (the same parser Chrome's PDF viewer and this repo's browser
+      // adapter use) must load the compressed document and see the page.
+      const pdfJsDoc = await adapter.pdfjs.loadDocument(compressed);
+      expect(pdfJsDoc.numPages).toBe(1);
     },
     60_000,
   );
