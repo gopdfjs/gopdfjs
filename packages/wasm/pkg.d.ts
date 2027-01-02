@@ -15,6 +15,7 @@ declare module "./pkg/gopdf_wasm.js" {
     level: string,
     progress?: ((p: number) => void) | null,
   ): Uint8Array;
+  export function compress_pdf_with_quality(bytes: Uint8Array, level: string, quality?: number | null, progress?: ((p: number) => void) | null): Uint8Array;
   export function encode_images(
     pixels_flat: Uint8Array,
     widths: Uint32Array,

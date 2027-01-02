@@ -111,6 +111,43 @@ describe("createEngine", () => {
     );
   });
 
+  it("routes compressPdf with a quality to the Rust/WASM path, bypassing plugin-shrink", async () => {
+    const adapter = mockAdapter();
+    const wasmCompress = vi.fn(async () => new Uint8Array([42]));
+    adapter.engine.compressPdf = wasmCompress;
+    const engine = createEngine(adapter);
+
+    const progress = vi.fn();
+    await expect(
+      engine.compressPdf(new Uint8Array([1, 2]), "recommended", progress, 80),
+    ).resolves.toEqual(new Uint8Array([42]));
+
+    expect(wasmCompress).toHaveBeenCalledWith(
+      expect.any(Uint8Array),
+      "recommended",
+      progress,
+      80,
+    );
+    expect(shrinkCompress).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 101, 1.5, -1])(
+    "rejects compressPdf quality=%s before calling the Rust/WASM adapter",
+    async (badQuality) => {
+      const adapter = mockAdapter();
+      const wasmCompress = vi.fn(async () => new Uint8Array([42]));
+      adapter.engine.compressPdf = wasmCompress;
+      const engine = createEngine(adapter);
+
+      await expect(
+        engine.compressPdf(new Uint8Array([1, 2]), "recommended", undefined, badQuality),
+      ).rejects.toThrow(RangeError);
+
+      expect(wasmCompress).not.toHaveBeenCalled();
+      expect(shrinkCompress).not.toHaveBeenCalled();
+    },
+  );
+
   it("forwards compress onProgress as fraction", async () => {
     vi.mocked(shrinkCompress).mockImplementationOnce(
       async (_b, _r, _l, onProgress) => {

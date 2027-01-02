@@ -26,6 +26,21 @@ pub fn compress_pdf(
 }
 
 #[wasm_bindgen]
+pub fn compress_pdf_with_quality(
+    bytes: &[u8],
+    level: &str,
+    quality: Option<u8>,
+    progress: Option<Function>,
+) -> Result<Vec<u8>, JsError> {
+    gopdf_compress::compress_pdf_with_quality(bytes, level, quality, |p| {
+        if let Some(cb) = progress.as_ref() {
+            let _ = cb.call1(&JsValue::NULL, &JsValue::from_f64(p as f64));
+        }
+    })
+    .map_err(|e| JsError::new(&e))
+}
+
+#[wasm_bindgen]
 pub fn encode_images(
     pixels_flat: &[u8],
     widths: &[u32],

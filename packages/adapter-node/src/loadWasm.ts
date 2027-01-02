@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import init, {
   compress_pdf,
+  compress_pdf_with_quality,
   encode_images,
   grayscale_pdf,
   linearize_pdf,
@@ -26,5 +27,5 @@ export async function loadGopdfWasm() {
     await init({ module_or_path: readFileSync(resolveWasmPath()) });
     initialized = true;
   }
-  return { compress_pdf, encode_images, grayscale_pdf, linearize_pdf };
+  return { compress_pdf, compress_pdf_with_quality, encode_images, grayscale_pdf, linearize_pdf };
 }
