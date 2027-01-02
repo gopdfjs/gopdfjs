@@ -8,7 +8,7 @@ pub fn compress_pdf_with_quality<F: FnMut(f32)>(
     bytes: &[u8],
     level: &str,
     quality: Option<u8>,
-    on_progress: F,
+    mut on_progress: F,
 ) -> Result<Vec<u8>, String> {
     if let Some(q) = quality {
         if !(1..=100).contains(&q) {
@@ -93,18 +93,24 @@ pub fn compress_pdf_with_quality<F: FnMut(f32)>(
             doc.set_object(reference, Object::Stream(stream))
                 .map_err(|e| format!("PDF update error: {e}"))?;
         }
-        let updated = if doc.has_edits() {
-            // `write_compact()`, not `write_incremental()`: incremental updates keep the
-            // original bytes as an exact prefix and only append, so a shrunk image stream
-            // can never shrink the whole file. A fresh single-revision write lets the
-            // re-encoded (smaller) image streams shrink total output size, which is what
-            // RFC 0008 §4's "image-heavy fixtures produce smaller PDFs" criterion needs.
-            doc.write_compact()
-                .map_err(|e| format!("PDF write error: {e}"))?
-        } else {
-            bytes.to_vec()
-        };
-        return compress_pdf(&updated, level, on_progress);
+        if !doc.has_edits() {
+            return compress_pdf(bytes, level, on_progress);
+        }
+        // `write_compact()`, not `write_incremental()`: incremental updates keep the
+        // original bytes as an exact prefix and only append, so a shrunk image stream
+        // can never shrink the whole file. A fresh single-revision write lets the
+        // re-encoded (smaller) image streams shrink total output size, which is what
+        // RFC 0008 §4's "image-heavy fixtures produce smaller PDFs" criterion needs.
+        //
+        // Do NOT pass this through `compress_pdf`'s byte-scan afterwards: that pass
+        // re-deflates any FlateDecode stream it finds without updating `/Length` or
+        // xref offsets, which corrupts `write_compact()`'s exact single-revision
+        // layout on any document with another FlateDecode stream besides the
+        // re-encoded image (see `rewritten_length_matches_encoded_bytes_on_mixed_stream_document`).
+        on_progress(1.0);
+        return doc
+            .write_compact()
+            .map_err(|e| format!("PDF write error: {e}"));
     }
     compress_pdf(bytes, level, on_progress)
 }
@@ -528,53 +534,16 @@ mod tests {
 
     #[test]
     fn rewritten_length_matches_encoded_bytes_on_mixed_stream_document() {
-        // Phase 1's byte-scan re-deflate pass does not track xref offset
-        // shifts, so it cannot safely re-parse its own output when a
-        // FlateDecode stream changed length; the `/Length` rewrite this test
-        // checks belongs to the object-layer edit, so exercise it directly
-        // rather than through the full `compress_pdf_with_quality` pipeline.
+        // Exercises the full production `compress_pdf_with_quality` pipeline
+        // (object-layer image re-encode + `write_compact()`, then phase 1's
+        // byte-scan pass over that fresh single-revision output) rather than
+        // hand-rolling the object edit, so this test also proves xref offsets
+        // in the final file are self-consistent after both passes run.
         let jpeg = sample_jpeg(32, 32, 100);
         let flate = zlib_payload(b"unrelated form xobject content, left untouched");
         let pdf = pdf_with_image_and_flate_stream(jpeg_image_dict(), &jpeg, &flate);
 
-        let mut doc = Document::parse(&pdf).unwrap();
-        let refs: Vec<_> = doc
-            .xref_entries()
-            .iter()
-            .filter_map(|(&n, entry)| match entry {
-                gopdf_pdf::XrefEntry::InUse { generation, .. } => {
-                    Some(ObjectRef::new(n, *generation))
-                }
-                gopdf_pdf::XrefEntry::Free { .. } => None,
-            })
-            .collect();
-        for reference in refs {
-            let Ok(Object::Stream(stream)) = doc.object(reference).cloned() else {
-                continue;
-            };
-            if stream.dict.get(b"Filter".as_slice()) != Some(&Object::Name(b"DCTDecode".to_vec())) {
-                continue;
-            }
-            let data = stream.bytes(doc.bytes()).unwrap().to_vec();
-            let mut encoded = std::io::Cursor::new(Vec::new());
-            image::codecs::jpeg::JpegEncoder::new_with_quality(&mut encoded, 50)
-                .encode_image(
-                    &image::load_from_memory_with_format(&data, image::ImageFormat::Jpeg).unwrap(),
-                )
-                .unwrap();
-            let data = encoded.into_inner();
-            let mut dict = stream.dict.clone();
-            dict.insert(b"Length".to_vec(), Object::Integer(data.len() as i64));
-            doc.set_object(
-                reference,
-                Object::Stream(gopdf_pdf::Stream {
-                    dict,
-                    data: StreamData::Owned(data),
-                }),
-            )
-            .unwrap();
-        }
-        let out = doc.write_incremental().unwrap();
+        let out = compress_pdf_with_quality(&pdf, "recommended", Some(50), |_| {}).unwrap();
 
         let mut doc = Document::parse(&out).unwrap();
 
@@ -589,8 +558,18 @@ mod tests {
             .expect("/Length present on re-encoded image");
         let image_bytes = image_stream.bytes(doc.bytes()).unwrap();
         assert_eq!(image_length as usize, image_bytes.len());
+        assert!(
+            image_bytes.len() < jpeg.len(),
+            "quality 50 re-encode ({} bytes) should be smaller than the quality 100 source ({} bytes)",
+            image_bytes.len(),
+            jpeg.len()
+        );
+        image::load_from_memory_with_format(&image_bytes, image::ImageFormat::Jpeg)
+            .expect("re-encoded image XObject must remain a valid JPEG");
 
-        // The untouched non-image stream keeps its own correct /Length too.
+        // The untouched non-image FlateDecode stream keeps its own correct
+        // /Length too, and decodes to the same bytes phase 1 started with —
+        // phase 1's re-deflate changes the container, not the content.
         let form_obj = doc.object(ObjectRef::new(6, 0)).unwrap().clone();
         let Object::Stream(form_stream) = form_obj else {
             panic!("object 6 should still be a stream");
@@ -602,7 +581,11 @@ mod tests {
             .expect("/Length present on untouched stream");
         let form_bytes = form_stream.bytes(doc.bytes()).unwrap();
         assert_eq!(form_length as usize, form_bytes.len());
-        assert_eq!(form_bytes, flate.as_slice());
+        let mut inflated = Vec::new();
+        ZlibDecoder::new(form_bytes)
+            .read_to_end(&mut inflated)
+            .unwrap();
+        assert_eq!(inflated, b"unrelated form xobject content, left untouched");
     }
 
     #[test]

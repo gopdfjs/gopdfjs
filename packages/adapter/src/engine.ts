@@ -17,7 +17,6 @@ export interface GopdfEngine {
   compressPdf(
     bytes: Uint8Array,
     level: CompressionLevel,
-    quality?: number,
     onProgress?: (fraction: number) => void,
     quality?: number,
   ): Promise<Uint8Array>;
